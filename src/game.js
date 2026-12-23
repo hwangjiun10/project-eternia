@@ -33,8 +33,7 @@ let partnerSheetReady=false;
 let partnerSheetFailed=false;
 const ICONS = {
  ashcat:'🐈',emberbird:'🐦',magma:'🌋',droplet:'🦭',coralserpent:'🐉',mistjelly:'🪼',
- mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',thunderwolf:'🐺',thunderbird:'🦅',
- magbeetle:'🪲',rockboar:'🐗',claygolem:'🗿',crystalfox:'🦊'
+ mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',rockboar:'🐗',claygolem:'🗿',crystalfox:'🦊'
 };
 const WEAPON_POOL = [
  {id:'emberblade',name:'홍염의 검',type:'불',effect:'근접 공격력 +8',icon:'⚔',rarity:'희귀'},
@@ -57,7 +56,7 @@ function freshState(){
   player:{nickname:'방랑자',level:1,xp:0,gems:120,coins:350,wins:0},
   settings:{volume:70},
   active:'ashcat',owned:[],progress:{},
-  items:{exp:2,skill:1,bond:1,firestone:0,waterstone:0,grassstone:0,lightningstone:0,earthstone:0},
+  items:{exp:2,skill:1,bond:1,firestone:0,waterstone:0,grassstone:0,earthstone:0},
   weapons:[],equipped:{},cards:DEFAULT_DECK.slice(),deck:DEFAULT_DECK.slice(),
   quests:{hunt:0,travel:0,collect:0,gather:0},claimed:[],totalBattles:0
  };
@@ -456,7 +455,7 @@ function adminPartnerFormsHtml(){
 function openAdminRoom(){
  if(!adminUnlocked){openSettings();toast('관리자 비밀번호를 입력해 주세요.');return;}
  sendLocalPresence();
- openModal('ADMIN LAB · LOCAL TEST MODE','관리자 실험실','75개 진화 형태를 저장 데이터에 영향을 주지 않고 시험할 수 있습니다.',
+ openModal('ADMIN LAB · LOCAL TEST MODE','관리자 실험실','60개 진화 형태를 저장 데이터에 영향을 주지 않고 시험할 수 있습니다.',
  '<div class="admin-warning">관리자 전용 테스트 화면 · 시험 전투의 보상과 진화 상태는 저장되지 않습니다.</div><div class="admin-section-head"><b>접속 현황</b><small>같은 브라우저에서 열린 ETERNIA 탭만 확인합니다.</small></div><div id="admin-session-list" class="admin-session-list"></div><div class="admin-section-head"><b>전체 진화 캐릭터 · 75종</b><small>원하는 단계의 캐릭터를 눌러 해당 외형과 전투 모션을 시험하세요.</small></div><div class="admin-form-grid">'+adminPartnerFormsHtml()+'</div><div class="notice">실제 전 세계 플레이어의 접속 현황은 온라인 서버가 연결된 뒤에만 볼 수 있습니다. 이 관리자실은 브라우저 내부 테스트 세션을 표시합니다.</div>');
  refreshAdminPresence();
 }
@@ -1387,15 +1386,23 @@ function queuePartnerArtRefresh(){
 function preloadReferenceSheet(){
  const sheet=new Image();
  sheet.onload=()=>{
-  for(const partner of PARTNERS)for(let stage=1;stage<=5;stage++){
-   const sprite=extractPartner(sheet,partner.id,stage);
-   if(sprite)PARTNER_ART[partner.id+'-'+stage]=sprite;
+  try{
+   let extracted=0;
+   for(const partner of PARTNERS)for(let stage=1;stage<=5;stage++){
+    const sprite=extractPartner(sheet,partner.id,stage);
+    if(sprite){PARTNER_ART[partner.id+'-'+stage]=sprite;extracted++;}
+   }
+   const expected=PARTNERS.length*5;
+   if(extracted!==expected)throw new Error('캐릭터 이미지 '+extracted+'/'+expected+'개만 준비되었습니다.');
+   partnerSheetReady=true;
+   queuePartnerArtRefresh();
+  }catch(error){
+   partnerSheetFailed=true;
+   reportRuntimeIssue(error?.message||'캐릭터 이미지를 준비하지 못했습니다.');
   }
-  partnerSheetReady=true;
-  queuePartnerArtRefresh();
  };
  sheet.onerror=()=>{partnerSheetFailed=true;reportRuntimeIssue('새 도감 이미지 파일을 불러오지 못했습니다. 네트워크를 확인하고 새로고침해 주세요.');};
- sheet.src=new URL('../assets/partners/reference-sheet.png?art=20261224',import.meta.url).href;
+ sheet.src=new URL('../assets/partners/reference-sheet.png?art=20261224-sharp2',import.meta.url).href;
 }
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
