@@ -55,3 +55,12 @@ test('persistent lava-field and regeneration zones have timed simulation support
  assert.match(game,/p\.regenZones\.push/);
  assert.match(game,/zone\.perSecond\*dt/);
 });
+
+test('legacy local saves safely receive an empty equipment map',()=>{
+ assert.match(game,/s\.equipped=Object\.assign\(\{\},b\.equipped,s\.equipped\|\|\{\}\)/);
+});
+
+test('full-frame canvas filter is not applied during every render',()=>{
+ const resize=game.slice(game.indexOf('function resize'),game.indexOf('function colorMix'));
+ assert.doesNotMatch(resize,/ctx\.filter/);
+});
