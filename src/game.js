@@ -1,7 +1,7 @@
 import { extractPartner } from './reference-sheet.js';
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
-import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 
 const $ = (q) => document.querySelector(q);
@@ -625,9 +625,11 @@ function updatePracticeHud(){
  if($('#card-hand'))$('#card-hand').querySelectorAll('.arena-card').forEach(node=>{
   const card=CARDS.find(item=>item.id===node.dataset.id);if(!card)return;
   const left=cardCooldownRemaining(p.cardReadyAt[card.id],p.time);
-  node.disabled=p.energy<card.cost||left>0;
+  const lowEnergy=p.energy<card.cost;
+  node.disabled=lowEnergy||left>0;
   node.classList.toggle('selected',p.selectedCard===card.id);
-  const label=node.querySelector('.card-cooldown');if(label)label.textContent=left>0?Math.ceil(left)+'초':'READY';
+  const label=node.querySelector('.card-cooldown');
+  if(label)label.textContent=left>0?Math.ceil(left)+'초 남음':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초';
  });
 }
 function rotatePracticeHand(id){
@@ -723,19 +725,19 @@ function selectBattleCard(id){
  const p=practice;if(!p||!p.active)return;
  const card=CARDS.find(item=>item.id===id);if(!card||!p.hand.includes(id))return;
  const remaining=cardCooldownRemaining(p.cardReadyAt[id],p.time);
- if(remaining>0){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return;}
+ if(!isCooldownReady(p.cardReadyAt[id],p.time)){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return;}
  if(p.energy<card.cost){toast('에너지가 부족합니다.');return;}
  p.selectedCard=id;renderBattleHand();playSfx('tap');toast(card.name+' 선택 · 원하는 진영에 드래그하거나 터치하세요.');
 }
 function basicAction(kind){
  const p=practice;if(!p||!p.active)return;
  if(kind==='attack'){
-  if(p.basicAttackReadyAt>p.time){toast('기본 공격 쿨타임 '+Math.ceil(p.basicAttackReadyAt-p.time)+'초');return;}
+  if(!isCooldownReady(p.basicAttackReadyAt,p.time)){toast('기본 공격 쿨타임 '+Math.ceil(p.basicAttackReadyAt-p.time)+'초');return;}
   p.basicAttackReadyAt=p.time+BASIC_ACTION_COOLDOWN;p.hero.attackFlash=.4;p.hero.skillPose=.4;
   launchBattleProjectile(p.hero,{x:p.enemyHero.x,y:p.enemyHero.y},p.hero.element,BASIC_ATTACK_DAMAGE,'ally',1.8,'basic');
   addCombatEffect('slash',p.hero.x,p.hero.y,p.hero.element,.11,.36);playSfx('attack');
  }else{
-  if(p.guardReadyAt>p.time){toast('수비 쿨타임 '+Math.ceil(p.guardReadyAt-p.time)+'초');return;}
+  if(!isCooldownReady(p.guardReadyAt,p.time)){toast('수비 쿨타임 '+Math.ceil(p.guardReadyAt-p.time)+'초');return;}
   p.guardReadyAt=p.time+BASIC_ACTION_COOLDOWN;p.hero.guardUntil=p.time+BASIC_GUARD_SECONDS;
   addCombatEffect('guard',p.hero.x,p.hero.y,p.hero.element,.17,BASIC_GUARD_SECONDS);playSfx('guard');
  }
@@ -819,6 +821,7 @@ let lastFrame=0,worldTime=0;
 function resize(){
  const d=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.filter='contrast(1.055) saturate(1.035)';
  ctx.setTransform(d,0,0,d,0,0);
 }
 window.addEventListener('resize',()=>{resize();syncArenaDropBounds();});resize();
@@ -846,7 +849,7 @@ function drawCrystal(c,x,y,size,col){
 }
 function drawPartnerOrnaments(id,stage,el,phase){
  const co=el.color,deep=el.deep;
- const hot=({fire:'#ffe6a1',water:'#dcfaff',grass:'#e2ffc5',lightning:'#f1e7ff',earth:'#f5e4bf'})[el.id]||'#ffffff';
+ const hot=({fire:'#ffe6a1',water:'#dcfaff',grass:'#e2ffc5',earth:'#f5e4bf'})[el.id]||'#ffffff';
  ctx.save();ctx.shadowColor=co;ctx.shadowBlur=10+stage*3;
  poly(ctx,[[-15,10],[-11,17],[0,22],[11,17],[15,10],[8,13],[0,16],[-8,13]],'#10253a',co,1.8);
  drawCrystal(ctx,0,14,5+stage*.55,hot);
@@ -903,7 +906,7 @@ function renderPartnerPreviews(root=document){
 }
 function drawEvolutionSilhouette(id,stage,el,phase,front=false){
  if(stage<2)return;
- const color=el.color,deep=el.deep,hot=({fire:'#fff0b8',water:'#d8fbff',grass:'#e3ffc2',lightning:'#f4eaff',earth:'#ffe8bd'})[el.id]||'#fff';
+ const color=el.color,deep=el.deep,hot=({fire:'#fff0b8',water:'#d8fbff',grass:'#e3ffc2',earth:'#ffe8bd'})[el.id]||'#fff';
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowColor=color;ctx.shadowBlur=stage>=4?18:10;
  if(!front){
   ctx.globalAlpha=.62+Math.sin(phase*2)*.06;
@@ -966,7 +969,7 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
  if(sprite&&(sprite.getContext||(sprite.complete&&sprite.naturalWidth>0))){
   if(walking)ctx.rotate(Math.sin(phase*1.5)*.035);
   ellipse(ctx,0,55,40,8,'#06111d55');
-  ctx.shadowColor=co;ctx.shadowBlur=stage>=4?12:8;
+  ctx.shadowColor=co;ctx.shadowBlur=stage>=4?8:4;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(sprite.getContext){
    const maturity=.82+(Math.max(1,Math.min(5,stage))-1)*.045;
@@ -974,7 +977,7 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
    const w=sprite.width*ratio,h=sprite.height*ratio;
    ctx.drawImage(sprite,-w/2,55-h,w,h);
   }else ctx.drawImage(sprite,-76,-86,152,172);
-  ctx.shadowBlur=0;
+  ctx.shadowBlur=0;ctx.filter='none';
   if(stage>=4){
    ctx.save();ctx.globalAlpha=.12+Math.sin(phase*2)*.04;ctx.strokeStyle=co;ctx.lineWidth=1.8;
    ctx.beginPath();ctx.ellipse(0,0,57,67,0,0,Math.PI*2);ctx.stroke();ctx.restore();
