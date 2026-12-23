@@ -1,3 +1,4 @@
+import { extractPartner } from './reference-sheet.js';
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
 import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
@@ -964,7 +965,11 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
   ellipse(ctx,0,55,40,8,'#06111d55');
   ctx.shadowColor=co;ctx.shadowBlur=stage>=4?12:8;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(sprite,-76,-86,152,172);
+  if(sprite.getContext){
+   const ratio=Math.min(152/sprite.width,150/sprite.height);
+   const w=sprite.width*ratio,h=sprite.height*ratio;
+   ctx.drawImage(sprite,-w/2,55-h,w,h);
+  }else ctx.drawImage(sprite,-76,-86,152,172);
   ctx.shadowBlur=0;
   if(stage>=4){
    ctx.save();ctx.globalAlpha=.12+Math.sin(phase*2)*.04;ctx.strokeStyle=co;ctx.lineWidth=1.8;
@@ -1370,14 +1375,26 @@ function queuePartnerArtRefresh(){
  partnerArtRefreshQueued=true;
  requestAnimationFrame(()=>{partnerArtRefreshQueued=false;renderPartnerPreviews(document);});
 }
+function preloadReferenceSheet(){
+ const sheet=new Image();
+ sheet.onload=()=>{
+  for(const partner of PARTNERS)for(let stage=1;stage<=5;stage++){
+   const sprite=extractPartner(sheet,partner.id,stage);
+   if(sprite)PARTNER_ART[partner.id+'-'+stage]=sprite;
+  }
+  queuePartnerArtRefresh();
+ };
+ sheet.onerror=()=>console.warn('Reference sheet missing; using existing artwork.');
+ sheet.src=new URL('../assets/partners/reference-sheet.png',import.meta.url).href;
+}
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
   for(let stage=1;stage<=5;stage++){
    const image=new Image();image.decoding='async';
-   image.onload=queuePartnerArtRefresh;
+   image.onload=()=>{if(!PARTNER_ART[partner.id+'-'+stage]?.getContext){PARTNER_ART[partner.id+'-'+stage]=image;queuePartnerArtRefresh();}};
    image.onerror=()=>console.warn('Partner evolution illustration failed:',partner.id,stage);
    image.src=new URL('../assets/partners/evolutions/'+partner.id+'-stage-'+stage+'.svg?art=owl2',import.meta.url).href;
-   PARTNER_ART[partner.id+'-'+stage]=image;
+   if(!PARTNER_ART[partner.id+'-'+stage])PARTNER_ART[partner.id+'-'+stage]=image;
   }
  });
 }
@@ -1411,4 +1428,5 @@ function initializeIntro(){
  });
 }
 preloadPartnerArt();
+preloadReferenceSheet();
 initializeIntro();
