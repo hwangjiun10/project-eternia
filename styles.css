@@ -628,3 +628,14 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
 /* Always reserve a visible start control, including during asset loading. */
 #intro-screen .intro-start{opacity:1;pointer-events:auto;transform:none;z-index:5}
 #intro-screen .intro-start:disabled{opacity:.72;cursor:wait}
+
+/* ETERNIA major refresh: quiet elemental loading screen, no final-form character showcase. */
+.intro-runes{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:clamp(18px,6vw,54px);width:min(82vw,420px);pointer-events:none}
+.intro-rune{width:clamp(42px,11vw,70px);height:clamp(42px,11vw,70px);display:grid;place-items:center;border:1px solid #ffffff32;border-radius:22px;background:linear-gradient(145deg,#ffffff15,#07132255);font-size:clamp(24px,6vw,42px);box-shadow:0 8px 26px #0005,inset 0 1px #fff2}
+.fire-rune{color:#ffad70;text-shadow:0 0 18px #ff6a36}
+.water-rune{color:#9ceaff;text-shadow:0 0 18px #53caff}
+.grass-rune{color:#c4ff9b;text-shadow:0 0 18px #75e68b}
+.earth-rune{color:#f4d3a0;text-shadow:0 0 18px #d7a15b}
+#intro-screen .intro-heroes{display:none!important}
+#intro-screen .intro-runes{display:flex}
+@media(prefers-reduced-motion:reduce){#intro-screen *{animation:none!important;transition:none!important}}
