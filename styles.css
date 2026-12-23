@@ -32,3 +32,90 @@
 .lane-unit.ally i{background:#8fe0bb}
 .lane-unit.enemy i{background:#ec9f90}
 @media(max-width:760px){.unit-lane{height:78px}.lane-unit{top:10px}}
+
+/* ETERNIA premium orbital lobby and partner presentation */
+#title-screen{background:transparent;overflow:hidden;pointer-events:auto}
+.lobby-shell{position:absolute;inset:0;padding:clamp(14px,2.6vw,34px) clamp(16px,4.2vw,64px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.lobby-header,.lobby-bottom{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.lobby-brand{display:flex;align-items:center;gap:12px;color:#f5fbff;text-shadow:0 2px 16px #04101f}
+.lobby-sigil{width:42px;height:42px;border:1px solid #9deaffaa;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#a5f0ff;background:radial-gradient(circle,#9beaff35,transparent 70%);box-shadow:0 0 24px #6bdfff55,inset 0 0 14px #ffffff22}
+.lobby-brand b{display:block;font:800 22px 'Nanum Myeongjo',serif;letter-spacing:.18em}
+.lobby-brand small{display:block;margin-top:3px;font:700 8px system-ui,sans-serif;letter-spacing:.25em;color:#9eb9cd}
+.lobby-status{display:flex;align-items:center;gap:9px;padding:10px 17px;border:1px solid #8bcce766;border-radius:999px;background:linear-gradient(110deg,#071b2bd9,#0c1b2bd9);box-shadow:0 8px 24px #020a1744;color:#bedbea;font:700 10px system-ui,sans-serif;letter-spacing:.14em;backdrop-filter:blur(10px)}
+.lobby-status i{width:8px;height:8px;border-radius:50%;background:#68f2ba;box-shadow:0 0 13px #68f2ba}
+.lobby-headline{position:absolute;z-index:1;top:15%;left:0;right:0;text-align:center;padding:0 12px;pointer-events:none;text-shadow:0 3px 17px #020a18}
+.lobby-eyebrow{font:800 10px system-ui,sans-serif;letter-spacing:.34em;color:#91d9ee}
+.lobby-headline h1{margin:9px 0 5px;color:#f4f8ff;font-size:clamp(23px,3.2vw,43px);line-height:1.22;letter-spacing:-.045em;font-weight:900}
+.lobby-headline h1 span{color:#8deaff;text-shadow:0 0 24px #5ec8f788}
+.lobby-headline p{margin:7px 0 0;color:#c5d7e4;font-size:clamp(10px,1.1vw,13px);letter-spacing:.02em}
+.lobby-bottom{align-items:flex-end;pointer-events:none}
+.lobby-picker{width:min(790px,70%);min-width:0}
+.lobby-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:0 5px;color:#a8d9e9;font:800 9px system-ui,sans-serif;letter-spacing:.22em;text-shadow:0 2px 8px #000}
+.lobby-section-title small{font:500 10px 'Gowun Dodum',sans-serif;letter-spacing:0;color:#b9cad8}
+#starter-grid{display:grid;grid-template-columns:repeat(5,minmax(78px,1fr));gap:8px;width:100%;max-width:none;margin:0}
+.starter{min-width:0;min-height:0;height:94px;padding:7px 5px;border-radius:13px;border:1px solid #8cbad34d;background:linear-gradient(155deg,#18334bcf,#071526d9 80%);box-shadow:inset 0 1px #ffffff18,0 9px 24px #02091444;backdrop-filter:blur(9px);pointer-events:auto}
+.starter:hover,.starter.selected{transform:translateY(-3px);border-color:var(--el);box-shadow:0 0 22px #6ddcff55,inset 0 1px #ffffff33}
+.starter.selected{background:linear-gradient(155deg,#20435ccf,#091b2fef 80%)}
+.starter .starter-preview{display:block;width:100%;height:49px;margin:0 auto 2px;filter:drop-shadow(0 3px 8px #0009)}
+.starter b{display:block;color:#f4fbff;font-size:11px;line-height:1.25}
+.starter small{display:block;margin-top:3px;color:#a8c4d5;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobby-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:185px;max-width:240px;pointer-events:auto}
+.lobby-start{position:relative;min-height:55px;padding:10px 18px;border:1px solid #8deaff;border-radius:14px;background:linear-gradient(115deg,#1d7e9a,#263e70 70%,#423b79);color:#f5fdff;font:800 14px 'Gowun Dodum',sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 28px #60d9f844,inset 0 1px #ffffff55;transition:.2s}
+.lobby-start:after{content:'➜';display:inline-block;margin-left:12px;color:#baf5ff}
+.lobby-start:hover{transform:translateY(-2px);filter:brightness(1.16);box-shadow:0 0 35px #60d9f877}
+.lobby-save-note{color:#adc4d4;font-size:9px;line-height:1.5;text-align:center}
+.partner-preview{display:block;width:100%;height:100%;overflow:visible}
+.tile-art{height:100px;display:grid;place-items:center;overflow:visible}
+.hero-art{min-height:260px;isolation:isolate}
+.hero-art .hero-preview{position:absolute;inset:0;width:100%;height:100%}
+.partner-preview.locked{filter:grayscale(1);opacity:.38}
+#ui.playing #touch-zone{display:block}
+#ui:not(.playing) #touch-zone{display:none}
+body.touch-device #touch-zone{display:block;z-index:5;left:clamp(18px,3vw,42px);bottom:clamp(86px,12vh,130px);width:148px;height:148px;border:1px solid #9bdfff88;border-radius:50%;background:radial-gradient(circle,#12355077 0 42%,#06172c88 68%);box-shadow:0 0 26px #5dcaf333,inset 0 0 25px #9deaff22;backdrop-filter:blur(7px)}
+body.touch-device #touch-zone:before{content:'';position:absolute;inset:9px;border:1px solid #b8eaff3d;border-radius:50%;background:linear-gradient(0deg,transparent 49.5%,#b8eaff2e 50%,transparent 50.5%),linear-gradient(90deg,transparent 49.5%,#b8eaff2e 50%,transparent 50.5%)}
+body.touch-device #touch-zone:after{content:'▲';position:absolute;top:7px;left:50%;transform:translateX(-50%);font-size:10px;color:#c3edff99;text-shadow:0 0 8px #8deaff}
+body.touch-device #touch-knob{width:52px;height:52px;left:47px;top:47px;border:1px solid #d4f4ff;background:radial-gradient(circle at 33% 28%,#ffffffd9,#8edfff88 56%,#397cae99);box-shadow:0 0 23px #78ddff99,inset 0 0 12px #ffffff88}
+@media(max-width:900px){
+ .lobby-shell{padding:12px 18px}
+ .lobby-headline{top:13%}
+ .lobby-headline h1{font-size:clamp(21px,3.4vw,31px)}
+ .lobby-picker{width:min(680px,72%)}
+ .starter{height:86px}
+ .starter .starter-preview{height:42px}
+ .lobby-actions{min-width:155px}
+ .lobby-start{font-size:12px;min-height:49px;padding:8px 11px}
+}
+@media(max-width:640px){
+ .lobby-header{align-items:flex-start}
+ .lobby-brand b{font-size:17px}
+ .lobby-brand small{font-size:7px}
+ .lobby-sigil{width:34px;height:34px;font-size:20px}
+ .lobby-status{font-size:8px;padding:8px 10px;letter-spacing:.07em}
+ .lobby-headline{top:14%}
+ .lobby-headline p{max-width:90%;margin:6px auto}
+ .lobby-bottom{display:block}
+ .lobby-picker{width:100%}
+ .lobby-section-title{font-size:8px}
+ #starter-grid{gap:5px}
+ .starter{height:76px;padding:5px 2px}
+ .starter .starter-preview{height:34px}
+ .starter b{font-size:9px}
+ .starter small{font-size:7px}
+ .lobby-actions{max-width:none;min-width:0;margin:8px auto 0;align-items:center}
+ .lobby-start{width:min(280px,90%);min-height:43px}
+ .lobby-save-note{display:none}
+ body.touch-device #touch-zone{width:124px;height:124px;bottom:88px}
+ body.touch-device #touch-knob{left:36px;top:36px;width:50px;height:50px}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .lobby-headline{top:13%}
+ .lobby-headline h1{font-size:clamp(19px,3vw,27px);margin:5px 0}
+ .lobby-headline p{font-size:10px;margin-top:3px}
+ .lobby-bottom{gap:12px}
+ .starter{height:72px}
+ .starter .starter-preview{height:31px}
+ .lobby-section-title{margin-bottom:4px}
+ .lobby-start{min-height:43px}
+ body.touch-device #touch-zone{width:112px;height:112px;bottom:74px}
+ body.touch-device #touch-knob{left:32px;top:32px;width:46px;height:46px}
+}
