@@ -18,7 +18,7 @@ test('every tactical card has an explicit positive independent cooldown',()=>{
  assert.equal(new Set(ids).size,ids.length);
  assert.deepEqual(Object.keys(CARD_COOLDOWN_SECONDS).sort(),ids.slice().sort());
  for(const card of CARDS){
-  assert.ok(Number.isFinite(getCardCooldownSeconds(card))&&getCardCooldownSeconds(card)>0,card.id);
+  assert.ok(Number.isFinite(getCardCooldownSeconds(card))&&getCardCooldownSeconds(card)>=5&&getCardCooldownSeconds(card)<=10,card.id);
  }
 });
 
@@ -65,4 +65,10 @@ test('continuous per-frame damage keeps fractional armor scaling',()=>{
  const hit=.6*armorMultiplier(50);
  assert.ok(hit>0&&hit<.6&&hit<1);
  assert.equal(armorMultiplier(0),1);
+});
+
+test('skill cooldowns use a ten-second bar and a five-second minimum',async()=>{
+ const {SKILL_COOLDOWN_BAR_SECONDS}=await import('../src/battle-rules.js');
+ assert.equal(SKILL_COOLDOWN_BAR_SECONDS,10);
+ for(const card of CARDS)assert.ok(getCardCooldownSeconds(card)>=5&&getCardCooldownSeconds(card)<=10,card.id);
 });
