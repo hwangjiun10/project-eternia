@@ -503,6 +503,17 @@ function applyHit(target,damage,sourceElement){
  addCombatEffect(guarded?'guard-hit':'hit',target.x,target.y,sourceElement,.09,.42);
  return taken;
 }
+function applyBasicHit(target,damage,sourceElement){
+ if(!target||target.hp<=0)return 0;
+ const guarded=target.guardUntil>practice.time;
+ const reduced=guarded?damage*.25:damage;
+ const absorbed=Math.min(target.shield||0,reduced);
+ target.shield=Math.max(0,(target.shield||0)-absorbed);
+ const taken=Math.max(0,reduced-absorbed);
+ target.hp=Math.max(0,target.hp-taken);target.hitFlash=.28;
+ addCombatEffect(guarded?'guard-hit':'hit',target.x,target.y,sourceElement,.085,.38);
+ return taken;
+}
 function fireFighterAttack(attacker,target,side){
  if(!attacker||!target||attacker.attackReadyAt>practice.time)return;
  if(Math.abs(attacker.x-target.x)>.34)return;
@@ -625,7 +636,7 @@ function stepPractice(dt){
  p.time+=dt;p.energy=Math.min(p.maxEnergy,p.energy+dt*.9);
  const hero=p.hero,enemyHero=p.enemyHero;
  if(joy.active){
-  hero.x+=joy.x*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);hero.y-=joy.y*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);
+  hero.x+=joy.x*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);hero.y+=joy.y*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);
  }else{
   let dx=0,dy=0;if(heldKeys.has('a')||heldKeys.has('arrowleft'))dx--;if(heldKeys.has('d')||heldKeys.has('arrowright'))dx++;
   if(heldKeys.has('w')||heldKeys.has('arrowup'))dy--;if(heldKeys.has('s')||heldKeys.has('arrowdown'))dy++;
@@ -690,7 +701,7 @@ function stepPractice(dt){
   if(distance<=step+.004){
    const target=bolt.side==='ally'?p.enemyHero:p.hero;
    if(Math.hypot(target.x-bolt.targetX,target.y-bolt.targetY)<.105){
-    const dealt=applyHit(target,bolt.damage,bolt.element);
+    const dealt=bolt.kind==='basic'?applyBasicHit(target,bolt.damage,bolt.element):applyHit(target,bolt.damage,bolt.element);
     if(bolt.side==='ally'&&bolt.kind!=='basic'&&dealt>0)addCombatEffect('hit',target.x,target.y,bolt.element,.1,.4);
    }else{
     addCombatEffect('miss',bolt.targetX,bolt.targetY,bolt.element,.075,.25);
