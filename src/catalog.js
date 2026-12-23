@@ -1,7 +1,7 @@
 export const ELEMENTS = [
-  {id:'fire',name:'불',color:'#ff7846',deep:'#9f351f',icon:'✦',adv:'풀',weak:'물',region:'ember'},
-  {id:'water',name:'물',color:'#66c9ff',deep:'#1b639c',icon:'◈',adv:'불',weak:'풀',region:'aqua'},
-  {id:'grass',name:'풀',color:'#83df8b',deep:'#246c49',icon:'❧',adv:'땅',weak:'불',region:'verdant'},
+  {id:'fire',name:'불',color:'#ff7846',deep:'#9f351f',icon:'✦',adv:'풀',weak:'땅',region:'ember'},
+  {id:'water',name:'물',color:'#66c9ff',deep:'#1b639c',icon:'◈',adv:'땅',weak:'풀',region:'aqua'},
+  {id:'grass',name:'풀',color:'#83df8b',deep:'#246c49',icon:'❧',adv:'물',weak:'불',region:'verdant'},
   {id:'earth',name:'땅',color:'#e3b879',deep:'#76543c',icon:'⬡',adv:'물',weak:'풀',region:'terra'}
 ];
 
