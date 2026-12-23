@@ -1,7 +1,7 @@
 import { extractPartner } from './reference-sheet.js';
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
-import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor, armorMultiplier } from './battle-rules.js';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, SKILL_COOLDOWN_BAR_SECONDS, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor, armorMultiplier } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 import { WEAPON_POOL, WEAPON_RARITY_WEIGHTS, getWeaponGachaPool } from './weapons.js';
 
@@ -585,7 +585,7 @@ function renderBattleHand(){
   const el=ELEMENTS.find(item=>item.id===card.element)||ELEMENTS[0];
   const remaining=cardCooldownRemaining(practice.cardReadyAt[id],practice.time);
   const cooling=remaining>0,lowEnergy=practice.energy<card.cost;
-  return '<button class="arena-card '+(practice.selectedCard===id?'selected':'')+'" style="--card-color:'+el.color+'" data-action="use-card" data-id="'+card.id+'" '+(cooling||lowEnergy?'disabled':'')+'><span class="card-cost">'+card.cost+'</span><span class="card-type">'+card.type+' · '+el.name+'</span><strong>'+card.name+'</strong><small>'+card.desc+'</small><span class="card-cooldown">'+(cooling?Math.ceil(remaining)+'초':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초')+'</span></button>';
+  return '<button class="arena-card '+(practice.selectedCard===id?'selected':'')+'" style="--card-color:'+el.color+'" data-action="use-card" data-id="'+card.id+'" '+(cooling||lowEnergy?'disabled':'')+'><span class="card-cost">'+card.cost+'</span><span class="card-type">'+card.type+' · '+el.name+'</span><strong>'+card.name+'</strong><small>'+card.desc+'</small><span class="card-cooldown" style="--cooldown-fill:'+(Math.min(1,remaining/SKILL_COOLDOWN_BAR_SECONDS)*100)+'%">'+(cooling?Math.ceil(remaining)+'초':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초')+'</span></button>';
  }).join('');
  const next=CARDS.find(item=>item.id===practice.deck[practice.deckCursor%practice.deck.length]);
  const nextNode=$('#next-card');if(nextNode)nextNode.textContent='다음 · '+(next?next.name:'-');
@@ -622,7 +622,7 @@ function updatePracticeHud(){
   node.disabled=lowEnergy||left>0;
   node.classList.toggle('selected',p.selectedCard===card.id);
   const label=node.querySelector('.card-cooldown');
-  if(label)label.textContent=left>0?Math.ceil(left)+'초 남음':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초';
+  if(label){label.textContent=left>0?Math.ceil(left)+'초 남음':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초';label.style.setProperty('--cooldown-fill',(Math.min(1,left/SKILL_COOLDOWN_BAR_SECONDS)*100)+'%');}
  });
 }
 function rotatePracticeHand(id){
