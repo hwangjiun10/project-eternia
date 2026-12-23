@@ -81,6 +81,7 @@ function normalizeState(s){
  s.quests=Object.assign(b.quests,s.quests||{});
  s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned.filter(id=>PARTNERS.some(p=>p.id===id)):[];
  s.weapons=Array.isArray(s.weapons)?s.weapons:[];
+ s.equipped=Object.assign({},b.equipped,s.equipped||{});
  s.cards=Array.isArray(s.cards)?s.cards.filter(id=>CARDS.some(card=>card.id===id)):DEFAULT_DECK.slice();
  s.deck=normalizeBattleDeck(s.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
  s.claimed=Array.isArray(s.claimed)?s.claimed:[];
@@ -776,7 +777,7 @@ function useCard(id,aim=null){
   const maxHp=Math.round(125+stats.체력*.45+stage*20);
   p.allyUnits.push({name:partner.forms[stage-1],partnerId:partner.id,stage,icon:ICONS[partner.id]||'✦',
    element:partner.element,x:target.x,y:target.y,hp:maxHp,maxHp,dps:18+stats.공격*.13,speed:.13+stats.속도*.0004,
-   baseDamage:card.power*(stats.skillPower||1),walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'ally'});
+   baseDamage:card.power*(stats.skillPower||1),dps:(18+stats.공격*.13)*(stats.skillPower||1),walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'ally'});
   addCombatEffect('summon',target.x,target.y,partner.element,.17,.8);message=partner.forms[stage-1]+' 배치 완료';
  }else if(['damage','slowDamage','rootDamage','knockback'].includes(card.effect)){
   const targets=p.enemyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius);
@@ -861,7 +862,6 @@ const TARGET_FRAME_MS=1000/30,FIXED_STEP=1/30;
 function resize(){
  const d=Math.min(window.devicePixelRatio||1,window.innerWidth<900?1.35:1.5),w=window.innerWidth,h=window.innerHeight;
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.filter='contrast(1.055) saturate(1.035)';
  ctx.setTransform(d,0,0,d,0,0);
 }
 window.addEventListener('resize',()=>{resize();syncArenaDropBounds();});resize();
