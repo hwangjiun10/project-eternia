@@ -29,8 +29,7 @@ export function duelDamage(power,elementMultiplier=1,defense=0,guarded=false){
 }
 export function chooseCpuDuelMove(readyMoves,playerHpRatio,enemyHpRatio){
  const ready=new Set(readyMoves);
- if(ready.has('ultimate')&&(playerHpRatio<.48||enemyHpRatio>.68))return 'ultimate';
- if(ready.has('active')&&playerHpRatio<.72)return 'active';
+ if(ready.has('ultimate')&&(playerHpRatio<.75||enemyHpRatio<.55))return 'ultimate';
  if(ready.has('skill'))return 'skill';
  if(ready.has('active'))return 'active';
  if(ready.has('ultimate'))return 'ultimate';
