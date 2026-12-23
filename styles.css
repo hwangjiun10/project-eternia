@@ -238,3 +238,20 @@ body.touch-device #touch-knob{width:52px;height:52px;left:47px;top:47px;border:1
  #touch-zone{width:72px;height:72px}
  #touch-knob{left:21px;top:21px;width:30px;height:30px}
 }
+
+/* Final specificity guard: touch-device lobby sizing must not override the arena joystick. */
+body.touch-device #battle-screen #touch-zone{
+ left:12px!important;bottom:8px!important;width:92px!important;height:92px!important;
+ position:absolute!important;z-index:9;
+}
+body.touch-device #battle-screen #touch-knob{
+ left:27px!important;top:27px!important;width:36px!important;height:36px!important;
+}
+@media(max-width:760px){
+ body.touch-device #battle-screen #touch-zone{width:82px!important;height:82px!important;left:12px!important;bottom:8px!important}
+ body.touch-device #battle-screen #touch-knob{left:24px!important;top:24px!important;width:34px!important;height:34px!important}
+}
+@media(max-height:410px) and (orientation:landscape){
+ body.touch-device #battle-screen #touch-zone{width:72px!important;height:72px!important}
+ body.touch-device #battle-screen #touch-knob{left:21px!important;top:21px!important;width:30px!important;height:30px!important}
+}
