@@ -25,3 +25,26 @@ test('cooldown and energy states are both reflected by card button availability'
 test('elemental summon cards choose a partner of their own element',()=>{
  assert.match(game,/card\.id==='summon'\?getPartner\(p\.hero\.partnerId\):\(PARTNERS\.find\(item=>item\.element===card\.element\)/);
 });
+
+test('new tactical effects have real handlers and battlefield state',()=>{
+ for(const effect of ['dashStrike','rootDamage','regen','knockback'])assert.match(game,new RegExp("card\\.effect==='?"+effect));
+ assert.match(game,/unit\.rootUntil/);
+ assert.match(game,/p\.regenZones\.push/);
+ assert.match(game,/p\.hero\.x=target\.x/);
+ assert.match(game,/unit\.y=Math\.max\(\.045,unit\.y-\.105\)/);
+});
+
+test('weapon stats affect partner attacks, armor, speed and skill power',()=>{
+ assert.match(game,/WEAPON_POOL\.find\(item=>item\.name===state\.equipped/);
+ assert.match(game,/attackCooldown:Math\.max\(/);
+ assert.match(game,/defense:stats\.방어/);
+ assert.match(game,/skillPower:stats\.skillPower/);
+ assert.match(game,/reduceByArmor\(/);
+});
+
+test('simulation and drawing are capped to a stable 30 frames per second',()=>{
+ assert.match(game,/TARGET_FRAME_MS=1000\/30/);
+ assert.match(game,/FIXED_STEP=1\/30/);
+ assert.doesNotMatch(game,/practiceTimer=setInterval/);
+ assert.match(game,/simulationAccumulator/);
+});
