@@ -1376,7 +1376,7 @@ function preloadPartnerArt(){
    const image=new Image();image.decoding='async';
    image.onload=queuePartnerArtRefresh;
    image.onerror=()=>console.warn('Partner evolution illustration failed:',partner.id,stage);
-   image.src=new URL('../assets/partners/evolutions/'+partner.id+'-stage-'+stage+'.svg',import.meta.url).href;
+   image.src=new URL('../assets/partners/evolutions/'+partner.id+'-stage-'+stage+'.svg?art=owl2',import.meta.url).href;
    PARTNER_ART[partner.id+'-'+stage]=image;
   }
  });
