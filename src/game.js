@@ -143,7 +143,7 @@ function chooseStarter(id){
  if(!STARTERS.includes(id))return;
  state.started=true;state.active=id;state.owned=[id];state.region=getElement(id).region;
  state.progress[id]={stage:1,level:1,xp:0,bond:0,defeats:0};
- state.position={x:1780,y:1380};save();enterWorld();
+ state.position={x:1780,y:1380};player.x=1780;player.y=1380;player.fx=1715;player.fy=1408;camera.x=player.x-window.innerWidth*.5;camera.y=player.y-window.innerHeight*.52;buildEnvironment();save();enterWorld();
  toast(getPartner(id).forms[0]+'와 모험을 시작합니다.');
 }
 setupTitle();
@@ -307,7 +307,7 @@ function openMap(){
 }
 function travelTo(id){
  if(!REGIONS.some(r=>r.id===id))return;
- state.region=id;state.position={x:1780,y:1380};state.quests.travel++;buildEnvironment();save();updateHud();closeModal();toast(getRegion().name+'에 도착했습니다.');
+ state.region=id;state.position={x:1780,y:1380};player.x=1780;player.y=1380;player.fx=1715;player.fy=1408;camera.x=player.x-window.innerWidth*.5;camera.y=player.y-window.innerHeight*.52;state.quests.travel++;buildEnvironment();save();updateHud();closeModal();toast(getRegion().name+'에 도착했습니다.');
 }
 function openMissions(){
  const tasks=[
@@ -417,7 +417,7 @@ function buildEnvironment(){
  }
 }
 buildEnvironment();
-const camera={x:0,y:0};const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
+const camera={x:player.x-window.innerWidth*.5,y:player.y-window.innerHeight*.52};const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
 const keys={};let joy={x:0,y:0,active:false};let lastFrame=0,worldTime=0,nearMonster=null;
 const particles=[];
 function resize(){
@@ -653,7 +653,7 @@ function drawWorld(ms){
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
  let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
  const mag=Math.hypot(dx,dy);if(mag>1){dx/=mag;dy/=mag;}
- if(state.started&&!modalPracticeBlocked()){
+ if(state.started&&modalRoot.classList.contains('hidden')&&!modalPracticeBlocked()){
   player.x=Math.max(90,Math.min(3510,player.x+dx*speed*dt));
   player.y=Math.max(90,Math.min(2310,player.y+dy*speed*dt));
   if(mag>.05){player.phase+=dt*7;state.position.x=player.x;state.position.y=player.y;}
@@ -695,7 +695,8 @@ window.addEventListener('keydown',e=>{
  if(k===' '&&state.started&&!modalPracticeBlocked()&&modalRoot.classList.contains('hidden'))interactField();
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);joy={x:0,y:0,active:false};});
+window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);joy={x:0,y:0,active:false};save();});
+window.addEventListener('pagehide',save);
 touchZone.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;touchZone.setPointerCapture(e.pointerId);moveJoy(e);});
 touchZone.addEventListener('pointermove',e=>{if(joy.active)moveJoy(e);});
 function moveJoy(e){
