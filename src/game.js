@@ -427,6 +427,8 @@ function buildEnvironment(){
   fieldObjects.push({id:state.region+'-node-'+i,x,y,kind,name:kind==='chest'?'고대 보물상자':kind==='ore'?resourceNames[state.region].ore:resourceNames[state.region].herb,collected:false,seed:i});
  }
 }
+const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
+const camera={x:player.x-window.innerWidth*.5,y:player.y-window.innerHeight*.52};
 buildEnvironment();
 const keys={};let joy={x:0,y:0,active:false};let lastFrame=0,worldTime=0,nearMonster=null,nearObject=null;
 const particles=[];
@@ -624,7 +626,7 @@ function drawFieldObject(obj,phase){
  ctx.shadowBlur=0;ctx.textAlign='center';ctx.font='10px sans-serif';ctx.fillStyle='#fff3d4';ctx.shadowColor='#09111d';ctx.shadowBlur=5;ctx.fillText(obj.name,0,-28);
  ctx.restore();
 }
-function drawTree(function drawTree(x,y,size,region){
+function drawTree(x,y,size,region){
  ctx.save();ctx.translate(x,y);
  if(region==='verdant'||region==='ember'){
   roundedRect(ctx,-5,-size*.2,10,size*.7,4,region==='verdant'?'#604936':'#4c3838');
@@ -706,7 +708,7 @@ function collectFieldObject(obj){
  }
  save();updateHud();toast(obj.name+' 획득! '+reward);
 }
-function drawWorld(ms){function drawWorld(ms){
+function drawWorld(ms){
  const w=window.innerWidth,h=window.innerHeight,d=Math.min(window.devicePixelRatio||1,2);
  ctx.setTransform(d,0,0,d,0,0);
  const dt=Math.min(.05,(ms-lastFrame)/1000||0);lastFrame=ms;worldTime+=dt;
@@ -782,7 +784,7 @@ function interactField(){
  if(!m){toast('주변에 몬스터나 채집할 자원이 없습니다.');return;}
  startWildBattle(m);
 }
-let wildBattle=null;let wildBattle=null;
+let wildBattle=null;
 function startWildBattle(m){
  const element=getElement(),enemyElement=ELEMENTS.find(e=>e.id===(m.element||getRegion().element))||ELEMENTS[0];
  wildBattle={monster:m,enemyHp:90+m.level*30,playerHp:getStats().체력,enemyElement,turn:0};
