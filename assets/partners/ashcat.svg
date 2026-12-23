@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ashcat ETERNIA partner illustration">
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset=".28" stop-color="#f4773d"/><stop offset=".72" stop-color="#8d3429"/><stop offset="1" stop-color="#482437"/></linearGradient>
+ <linearGradient id="body2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".45" stop-color="#ffd58a" stop-opacity=".65"/><stop offset="1" stop-color="#8d3429" stop-opacity=".25"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#f4773d" stop-opacity=".5"/><stop offset=".55" stop-color="#f4773d" stop-opacity=".14"/><stop offset="1" stop-color="#f4773d" stop-opacity="0"/></radialGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="11" result="blur"/><feOffset dy="13" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="etch" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M2 18 Q10 4 20 10" fill="none" stroke="#ffd58a" stroke-width="2" opacity=".35"/></pattern>
+</defs>
+<ellipse cx="256" cy="256" rx="220" ry="210" fill="url(#aura)"/>
+<ellipse cx="256" cy="454" rx="125" ry="20" fill="#482437" opacity=".22"/>
+<g filter="url(#shadow)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M355 302 Q432 316 420 237 Q415 194 447 181 Q465 218 454 266 Q445 344 361 346" fill="none" stroke="url(#body)" stroke-width="30" stroke-linecap="round"/><path d="M440 184 Q468 144 452 116 Q489 145 469 191 Q460 207 440 184" fill="#ffad45" stroke="#8b3d29" stroke-width="7"/><path d="M142 315 Q111 348 119 407 L102 428 Q90 440 111 445 L157 444 Q174 437 162 419 L176 352 M324 318 Q342 359 331 410 L315 431 Q302 449 329 449 L371 443 Q384 436 368 420 L374 341" fill="url(#body)" stroke="#71352e" stroke-width="11" stroke-linejoin="round"/><path d="M135 267 Q191 220 284 245 Q351 264 373 321 Q347 368 260 377 Q171 382 119 331Z" fill="url(#body)" stroke="#79352e" stroke-width="12"/><path d="M141 297 Q188 322 229 322 Q298 324 346 291" fill="none" stroke="#ffe0a0" stroke-width="13" opacity=".55"/><path d="M111 284 Q75 239 91 190 Q111 149 160 155 Q173 104 231 100 Q293 98 314 152 Q369 159 373 215 Q369 273 323 302 Q268 334 180 315Z" fill="#f89a4d" stroke="#71352e" stroke-width="13"/><path d="M104 207 Q69 155 99 117 Q132 129 146 170 M285 145 Q310 89 344 94 Q363 131 337 176" fill="#ef763d" stroke="#71352e" stroke-width="12" stroke-linejoin="round"/><path d="M122 163 Q154 126 193 135 Q227 91 277 130 Q320 113 347 164 Q322 149 305 178 Q276 157 255 181 Q221 153 196 186 Q158 165 122 193Z" fill="#ffca6a" stroke="#8e432f" stroke-width="8"/><path d="M123 215 Q164 185 194 202 Q230 171 261 203 Q293 180 324 210 Q302 251 274 257 Q245 279 211 257 Q173 275 145 246Z" fill="#d95b35" stroke="#873629" stroke-width="8"/><path d="M155 221 Q175 207 193 221 M256 220 Q278 205 296 220" fill="none" stroke="#fff0c1" stroke-width="8" stroke-linecap="round"/><path d="M167 225 Q180 247 196 227 M267 227 Q282 247 296 225" fill="#27293a" stroke="#ffe7ac" stroke-width="5"/><path d="M220 243 Q242 259 260 243 Q257 270 239 272 Q223 268 220 243" fill="#ffe3b5" stroke="#8d3429" stroke-width="5"/><path d="M237 267 Q225 287 207 285 M246 267 Q264 286 282 283" fill="none" stroke="#79352e" stroke-width="5" stroke-linecap="round"/><path d="M126 254 Q91 270 81 293 M135 267 Q104 294 99 314 M314 266 Q350 280 362 304" fill="none" stroke="#ffdc95" stroke-width="8" stroke-linecap="round"/><path d="M184 282 L166 307 M211 285 L200 320 M285 280 L300 307" stroke="#ffd98b" stroke-width="7" stroke-linecap="round"/><path d="M202 348 Q247 370 296 347" fill="none" stroke="#ffce74" stroke-width="9" stroke-linecap="round"/>
+</g>
+<g fill="none" stroke="#ffd58a" stroke-width="4" opacity=".52">
+ <path d="M152 298 Q180 274 203 286"/>
+ <path d="M307 298 Q335 276 354 289"/>
+</g>
+<g fill="#ffd58a" opacity=".84" filter="url(#glow)">
+ <path d="M255 120 l7 17 18 7-18 7-7 18-7-18-18-7 18-7Z"/>
+</g>
+</svg>
