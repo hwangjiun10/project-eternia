@@ -697,6 +697,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);joy={x:0,y:0,active:false};save();});
 window.addEventListener('pagehide',save);
+setInterval(()=>{if(state.started){state.position.x=player.x;state.position.y=player.y;save();}},7000);
 touchZone.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;touchZone.setPointerCapture(e.pointerId);moveJoy(e);});
 touchZone.addEventListener('pointermove',e=>{if(joy.active)moveJoy(e);});
 function moveJoy(e){
@@ -735,7 +736,7 @@ function wildAttack(skill){
  let received=12+wildBattle.monster.level*3;
  if(ADVANTAGE[wildBattle.enemyElement.id]===p.element)received*=1.35;
  wildBattle.playerHp-=Math.round(received);
- if(wildBattle.playerHp<=0){wildBattle.playerHp=1;drawWildBattle('파트너가 잠시 물러났습니다. 회복 후 다시 도전하세요.');wildBattle=null;return;}
+ if(wildBattle.playerHp<=0){wildBattle=null;openModal('FIELD RETREAT','전투에서 후퇴','파트너가 안전한 곳으로 물러났습니다. 체력을 회복하고 다시 도전하세요.','<div class="hero-art"><span class="big-symbol">✧</span></div><button class="btn" data-action="close">필드로 돌아가기</button>');return;}
  drawWildBattle(skill?'속성 기술을 적중시켰습니다.':'공격을 적중시켰습니다.');
 }
 function wildVictory(){
