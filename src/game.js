@@ -2,7 +2,7 @@ import { ELEMENTS, REGIONS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultipl
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
-const ctx = canvas.getContext('2d', { alpha: false });
+let ctx = canvas.getContext('2d', { alpha: false });
 const modalRoot = $('#modal-root');
 const modalTitle = $('#modal-title');
 const modalEyebrow = $('#modal-eyebrow');
@@ -11,6 +11,7 @@ const modalBody = $('#modal-body');
 const toastNode = $('#toast');
 const touchZone = $('#touch-zone');
 const touchKnob = $('#touch-knob');
+if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.body.classList.add('touch-device');
 
 const STARTERS = ['ashcat','droplet','mossdeer','thunderwolf','rockboar'];
 const ICONS = {
@@ -116,6 +117,7 @@ function openModal(eyebrow,title,description,body){
  modalDesc.textContent=description||'';
  modalBody.innerHTML=body||'';
  modalRoot.classList.remove('hidden');
+ renderPartnerPreviews(modalBody);
 }
 function closeModal(){stopPractice();modalRoot.classList.add('hidden');}
 $('#modal-close').addEventListener('click',closeModal);
@@ -124,26 +126,49 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modalRoot.classLis
 
 function setupTitle(){
  const grid=$('#starter-grid');
- grid.innerHTML=STARTERS.map(id=>{
-  const p=getPartner(id),el=getElement(id);
-  return '<button class="starter" style="--el:'+el.color+'" data-starter="'+id+'"><span class="emoji">'+ICONS[id]+'</span><b>'+p.forms[0]+'</b><small>'+el.name+' · '+p.role+'</small></button>';
+ const ids=state.started&&state.owned.length
+  ?[state.active,...state.owned.filter(id=>id!==state.active)].slice(0,5)
+  :STARTERS;
+ grid.innerHTML=ids.map(id=>{
+  const p=getPartner(id),el=getElement(id),selected=state.active===id,stage=state.progress[id]?.stage||1;
+  return '<button class="starter '+(selected?'selected':'')+'" style="--el:'+el.color+'" data-starter="'+id+'" aria-pressed="'+selected+'"><canvas class="partner-preview starter-preview" data-partner="'+id+'" data-stage="'+stage+'" width="120" height="80"></canvas><b>'+p.forms[stage-1]+'</b><small>'+el.name+' · '+p.role+'</small></button>';
  }).join('');
  if(state.started&&state.owned.length){
-  $('#title-message').innerHTML='<button class="btn" data-action="continue">여정 이어하기</button><p class="muted">기존 모험 기록이 이 기기에 저장되어 있습니다.</p>';
+  $('#title-message').innerHTML='<button class="lobby-start" data-action="continue">모험 이어하기</button><div class="lobby-save-note">이 기기에 저장된 모험 기록이 있습니다.<br>선택한 파트너로 여정을 계속합니다.</div>';
  }else{
-  $('#title-message').textContent='함께할 첫 파트너를 선택해 주세요.';
+  $('#title-message').innerHTML='<button class="lobby-start" data-action="begin-adventure">선택한 파트너와 출발</button><div class="lobby-save-note">첫 파트너는 언제든 도감과 파트너 메뉴에서 확인할 수 있습니다.</div>';
  }
+ $('#ui').classList.remove('playing');
+ requestAnimationFrame(()=>renderPartnerPreviews(grid));
 }
 function enterWorld(){
  $('#title-screen').classList.add('hidden');
+ $('#ui').classList.add('playing');
  $('#field-hint').innerHTML=getRegion().name+'<span>WASD / 방향키로 이동 · 가까운 필드 몬스터와 상호작용</span>';
  updateHud();save();
 }
 function chooseStarter(id){
+ const allowed=state.started?state.owned:STARTERS;
+ if(!allowed.includes(id))return;
+ state.active=id;
+ if(!state.started)state.region=getElement(id).region;
+ document.querySelectorAll('.starter').forEach(node=>{
+  const selected=node.dataset.starter===id;
+  node.classList.toggle('selected',selected);
+  node.setAttribute('aria-pressed',String(selected));
+ });
+ renderPartnerPreviews($('#starter-grid'));
+}
+function startAdventure(){
+ const id=state.active;
+ if(state.started&&state.owned.includes(id)){save();enterWorld();return;}
  if(!STARTERS.includes(id))return;
  state.started=true;state.active=id;state.owned=[id];state.region=getElement(id).region;
  state.progress[id]={stage:1,level:1,xp:0,bond:0,defeats:0};
- state.position={x:1780,y:1380};player.x=1780;player.y=1380;player.fx=1715;player.fy=1408;camera.x=player.x-window.innerWidth*.5;camera.y=player.y-window.innerHeight*.52;buildEnvironment();save();enterWorld();
+ state.position={x:1780,y:1380};
+ player.x=1780;player.y=1380;player.fx=1715;player.fy=1408;
+ camera.x=player.x-window.innerWidth*.5;camera.y=player.y-window.innerHeight*.52;
+ buildEnvironment();save();enterWorld();
  toast(getPartner(id).forms[0]+'와 모험을 시작합니다.');
 }
 setupTitle();
@@ -168,13 +193,13 @@ function partnerDetail(id){
  const p=getPartner(id),pr=getProgress(id),el=getElement(id),stats=getStats(id);
  const equipped=state.equipped[id]||null;
  openModal('PARTNER RECORD · '+el.name,p.forms[pr.stage-1],p.species+' / '+p.role,
- '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+ICONS[id]+'</span></div><div class="inline-row" style="justify-content:space-between;margin:12px 0"><span class="muted">'+el.icon+' '+el.name+' 속성 · '+p.rarity+' · '+pr.stage+'단계</span><span class="muted">Lv.'+pr.level+'</span></div><div class="progress"><i style="width:'+Math.min(100,pr.xp/xpNeed(pr.level)*100)+'%"></i></div><div class="muted" style="margin-top:5px">경험치 '+pr.xp+' / '+xpNeed(pr.level)+' · 친밀도 '+pr.bond+'</div><div class="notice">'+safeText(p.lore)+'</div><div class="inline-row"><button class="btn" data-action="partner-train" data-id="'+id+'">경험치 결정 사용</button><button class="btn ghost" data-action="partner-bond" data-id="'+id+'">친밀도 열매</button></div></div><div><div class="muted">능력치</div><div class="stat-grid"><div class="stat"><b>'+stats.체력+'</b><span>체력</span></div><div class="stat"><b>'+stats.공격+'</b><span>공격력</span></div><div class="stat"><b>'+stats.방어+'</b><span>방어력</span></div><div class="stat"><b>'+stats.속도+'</b><span>이동속도</span></div></div><div class="muted" style="margin:14px 0 7px">진화 경로</div>'+formDetailHtml(p,pr)+(pr.stage<5?'<div class="notice">다음 진화 모습 · '+safeText(p.looks[pr.stage])+'</div>':'<div class="notice">궁극 형태 · '+safeText(p.looks[4])+'</div>')+'<div class="skill-list" style="margin-top:14px"><div class="skill" style="--accent:'+el.color+'"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기 · '+p.ultimate.split(':')[0]+'</b><p>'+p.ultimate+'</p></div></div><div class="list-row"><span>전용 무기</span><strong>'+(equipped||'미장착')+'</strong></div><div class="inline-row" style="margin-top:12px"><button class="btn" data-action="evolve">진화 메뉴 열기</button><button class="btn ghost" data-action="choose-active" data-id="'+id+'">대표 파트너 설정</button></div></div></div>'
+ '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div class="inline-row" style="justify-content:space-between;margin:12px 0"><span class="muted">'+el.icon+' '+el.name+' 속성 · '+p.rarity+' · '+pr.stage+'단계</span><span class="muted">Lv.'+pr.level+'</span></div><div class="progress"><i style="width:'+Math.min(100,pr.xp/xpNeed(pr.level)*100)+'%"></i></div><div class="muted" style="margin-top:5px">경험치 '+pr.xp+' / '+xpNeed(pr.level)+' · 친밀도 '+pr.bond+'</div><div class="notice">'+safeText(p.lore)+'</div><div class="inline-row"><button class="btn" data-action="partner-train" data-id="'+id+'">경험치 결정 사용</button><button class="btn ghost" data-action="partner-bond" data-id="'+id+'">친밀도 열매</button></div></div><div><div class="muted">능력치</div><div class="stat-grid"><div class="stat"><b>'+stats.체력+'</b><span>체력</span></div><div class="stat"><b>'+stats.공격+'</b><span>공격력</span></div><div class="stat"><b>'+stats.방어+'</b><span>방어력</span></div><div class="stat"><b>'+stats.속도+'</b><span>이동속도</span></div></div><div class="muted" style="margin:14px 0 7px">진화 경로</div>'+formDetailHtml(p,pr)+(pr.stage<5?'<div class="notice">다음 진화 모습 · '+safeText(p.looks[pr.stage])+'</div>':'<div class="notice">궁극 형태 · '+safeText(p.looks[4])+'</div>')+'<div class="skill-list" style="margin-top:14px"><div class="skill" style="--accent:'+el.color+'"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기 · '+p.ultimate.split(':')[0]+'</b><p>'+p.ultimate+'</p></div></div><div class="list-row"><span>전용 무기</span><strong>'+(equipped||'미장착')+'</strong></div><div class="inline-row" style="margin-top:12px"><button class="btn" data-action="evolve">진화 메뉴 열기</button><button class="btn ghost" data-action="choose-active" data-id="'+id+'">대표 파트너 설정</button></div></div></div>'
  );
 }
 function openPartnerMenu(){
  const cards=state.owned.map(id=>{
   const p=getPartner(id),pr=getProgress(id),el=getElement(id);
-  return '<button class="partner-tile '+(state.active===id?'selected':'')+'" data-action="partner-detail" data-id="'+id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>STAGE '+pr.stage+'</span></div><div class="tile-art">'+ICONS[id]+'</div><div class="tile-name">'+p.forms[pr.stage-1]+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
+  return '<button class="partner-tile '+(state.active===id?'selected':'')+'" data-action="partner-detail" data-id="'+id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>STAGE '+pr.stage+'</span></div><div class="tile-art"><canvas class="partner-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="140" height="100"></canvas></div><div class="tile-name">'+p.forms[pr.stage-1]+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
  }).join('');
  openModal('PARTNER ARCHIVE','파트너','함께 모험하는 파트너와 현재 성장 상태를 확인합니다.',
  '<div class="inline-row" style="justify-content:space-between;margin-bottom:14px"><span class="muted">보유 파트너 '+state.owned.length+' / 15</span><button class="btn ghost" data-action="codex">전체 도감 보기</button></div><div class="grid">'+(cards||'<div class="notice">아직 파트너가 없습니다. 첫 파트너를 선택해 주세요.</div>')+'</div>');
@@ -182,7 +207,7 @@ function openPartnerMenu(){
 function openCodex(){
  const tiles=PARTNERS.map(p=>{
   const owned=state.owned.includes(p.id),pr=owned?getProgress(p.id):null,el=getElement(p.id);
-  return '<button class="partner-tile" data-action="codex-detail" data-id="'+p.id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>'+(owned?'보유 · '+pr.stage+'/5':'미발견')+'</span></div><div class="tile-art" style="'+(owned?'':'filter:grayscale(1);opacity:.45')+'">'+(owned?ICONS[p.id]:'?')+'</div><div class="tile-name">'+(owned?p.forms[pr.stage-1]:'미확인 파트너')+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
+  return '<button class="partner-tile" data-action="codex-detail" data-id="'+p.id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>'+(owned?'보유 · '+pr.stage+'/5':'미발견')+'</span></div><div class="tile-art"><canvas class="partner-preview '+(owned?'':'locked')+'" data-partner="'+p.id+'" data-stage="'+(owned?pr.stage:1)+'" width="140" height="100"></canvas></div><div class="tile-name">'+(owned?p.forms[pr.stage-1]:'미확인 파트너')+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
  }).join('');
  openModal('BESTIARY · 15 SPECIES','파트너 도감','다섯 속성, 열다섯 종족의 다섯 단계 진화 경로를 확인합니다. 잠긴 파트너의 정보도 미리 볼 수 있습니다.',
  '<div class="inline-row" style="justify-content:space-between;margin-bottom:13px"><span class="muted">수집 '+state.owned.length+' / 15 종족 · 전체 진화 형태 75종</span><span class="muted">미발견은 실루엣으로 표시</span></div><div class="grid">'+tiles+'</div>');
@@ -191,18 +216,18 @@ function openCodexDetail(id){
  const p=getPartner(id),owned=state.owned.includes(id),pr=owned?getProgress(id):{stage:0,level:0,xp:0,bond:0},el=getElement(id);
  const stageRows=p.forms.map((name,i)=>'<div class="evo-step '+(owned&&i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+name+'</div><div class="muted" style="margin-top:6px">'+p.looks[i]+'</div></div>').join('');
  openModal('BESTIARY ENTRY · '+el.name,p.species,el.name+' 속성 · '+p.rarity+' · '+p.role,
- '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+(owned?ICONS[id]:'◌')+'</span></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 지역을 탐험해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
+ '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+(owned?pr.stage:1)+'" width="400" height="280"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 지역을 탐험해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
 }
 function openEvolution(){
  const id=state.active,p=getPartner(),pr=getProgress(),el=getElement(),next=pr.stage+1;
- if(next>5){openModal('AWAKENING COMPLETE','궁극 진화 완료','이 파트너는 다섯 번째 진화를 마쳤습니다.','<div class="hero-art" style="--glow:'+el.color+'66"><span class="big-symbol">'+ICONS[id]+'</span></div><div class="notice">'+p.forms[4]+' · '+p.ultimate+'</div>');return;}
+ if(next>5){openModal('AWAKENING COMPLETE','궁극 진화 완료','이 파트너는 다섯 번째 진화를 마쳤습니다.','<div class="hero-art" style="--glow:'+el.color+'66"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="5" width="400" height="280"></canvas></div><div class="notice">'+p.forms[4]+' · '+p.ultimate+'</div>');return;}
  const levelReq=[0,5,12,22,35][next-1];
  const stoneReq=[0,1,2,3,5][next-1];
  const stone=getStoneKey(p.element),have=state.items[stone]||0;
  const ok=pr.level>=levelReq&&have>=stoneReq;
  const stepCards=p.forms.map((n,i)=>'<div class="evo-step '+(i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+n+'</div></div>').join('');
  openModal('EVOLUTION ALTAR','진화의 제단',p.species+' · '+p.forms[pr.stage-1]+'에서 '+p.forms[next-1]+'로 성장합니다.',
- '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+ICONS[id]+'</span></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[next-1]+'</h3><div class="notice">'+p.looks[next-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>필드 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 해당 지역 몬스터와 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
+ '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[next-1]+'</h3><div class="notice">'+p.looks[next-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>필드 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 해당 지역 몬스터와 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
 }
 function evolveNow(){
  const p=getPartner(),pr=getProgress(),next=pr.stage+1,levelReq=[0,5,12,22,35][next-1],need=[0,1,2,3,5][next-1],key=getStoneKey(p.element);
@@ -504,6 +529,62 @@ function drawFlame(c,x,y,size,col,inner){
 function drawCrystal(c,x,y,size,col){
  c.save();c.translate(x,y);poly(c,[[0,-size],[size*.48,-size*.25],[size*.35,size*.8],[-size*.25,size*.65],[-size*.5,-size*.15]],col,'#fff7',1);poly(c,[[0,-size],[0,size*.55],[size*.35,size*.8],[size*.48,-size*.25]],'#ffffff35');c.restore();
 }
+function drawPartnerOrnaments(id,stage,el,phase){
+ const co=el.color,deep=el.deep;
+ const hot=({fire:'#ffe6a1',water:'#dcfaff',grass:'#e2ffc5',lightning:'#f1e7ff',earth:'#f5e4bf'})[el.id]||'#ffffff';
+ ctx.save();ctx.shadowColor=co;ctx.shadowBlur=10+stage*3;
+ poly(ctx,[[-15,10],[-11,17],[0,22],[11,17],[15,10],[8,13],[0,16],[-8,13]],'#10253a',co,1.8);
+ drawCrystal(ctx,0,14,5+stage*.55,hot);
+ ctx.globalAlpha=.88;ctx.strokeStyle=hot;ctx.lineWidth=1.15;
+ ctx.beginPath();ctx.moveTo(-7,8);ctx.lineTo(-3,12);ctx.lineTo(0,8);ctx.lineTo(3,12);ctx.lineTo(7,8);ctx.stroke();
+ if(stage>=2){
+  poly(ctx,[[-24,-1],[-33,-10],[-30,5],[-20,10]],deep,co,1.7);
+  poly(ctx,[[24,-1],[33,-10],[30,5],[20,10]],deep,co,1.7);
+  drawSpark(ctx,-27,-5,3,hot);drawSpark(ctx,27,-5,3,hot);
+ }
+ if(stage>=3){
+  ctx.globalAlpha=.66;ctx.strokeStyle=hot;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,-10,34+stage,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+  if(el.id==='fire'){drawFlame(ctx,-34,-17,7,co,hot);drawFlame(ctx,34,-17,7,co,hot);}
+  else if(el.id==='water'){ellipse(ctx,-34,-16,3,6,co,hot,1);ellipse(ctx,34,-16,3,6,co,hot,1);}
+  else if(el.id==='grass'){drawLeaf(ctx,-34,-17,.5,co,-.7);drawLeaf(ctx,34,-17,.5,co,.7);}
+  else if(el.id==='lightning'){drawSpark(ctx,-34,-17,6,hot);drawSpark(ctx,34,-17,6,hot);}
+  else{drawCrystal(ctx,-34,-16,9,co);drawCrystal(ctx,34,-16,9,co);}
+ }
+ if(stage>=4){
+  ctx.globalAlpha=.58;ctx.lineWidth=2;ctx.strokeStyle=hot;
+  ctx.beginPath();ctx.moveTo(-18,-11);ctx.quadraticCurveTo(-48,-40,-52,-7);ctx.moveTo(18,-11);ctx.quadraticCurveTo(48,-40,52,-7);ctx.stroke();
+  drawSpark(ctx,-47,-17,4,co);drawSpark(ctx,47,-17,4,co);
+ }
+ if(stage>=5){
+  ctx.globalAlpha=.95;
+  poly(ctx,[[-12,-35],[-7,-48],[0,-39],[7,-48],[12,-35],[0,-29]],deep,hot,1.8);
+  drawCrystal(ctx,0,-38,7,hot);
+  for(let k=0;k<5;k++){const a=phase*.4+k*Math.PI*2/5;drawSpark(ctx,Math.cos(a)*43,Math.sin(a)*31-7,3.5,hot);}
+ }
+ ctx.restore();
+}
+function renderPartnerPreviews(root=document){
+ const nodes=root.querySelectorAll('canvas.partner-preview'),oldCtx=ctx;
+ for(const node of nodes){
+  const id=node.dataset.partner;
+  if(!PARTNERS.some(p=>p.id===id))continue;
+  const rect=node.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round((rect.width||Number(node.width)||140)*ratio));
+  const h=Math.max(1,Math.round((rect.height||Number(node.height)||100)*ratio));
+  node.width=w;node.height=h;
+  const preview=node.getContext('2d');if(!preview)continue;
+  try{
+   ctx=preview;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w/ratio,h/ratio);
+   const cw=w/ratio,ch=h/ratio,el=getElement(id);
+   const glow=ctx.createRadialGradient(cw*.5,ch*.56,2,cw*.5,ch*.56,Math.max(cw,ch)*.58);
+   glow.addColorStop(0,el.color+'38');glow.addColorStop(1,'#07142600');
+   ctx.fillStyle=glow;ctx.fillRect(0,0,cw,ch);
+   const stage=Math.max(1,Math.min(5,Number(node.dataset.stage)||state.progress[id]?.stage||1));
+   drawCreature(id,stage,cw*.5,ch*.64,Math.min(1.35,Math.max(.82,ch/72)),0);
+  }finally{ctx=oldCtx;}
+ }
+}
 function drawCreature(id,stage,x,y,scale,phase){
  const p=getPartner(id),el=getElement(id),co=el.color,st=el.deep;
  ctx.save();ctx.translate(x,y+Math.sin(phase*3.2)*2);ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
@@ -511,6 +592,7 @@ function drawCreature(id,stage,x,y,scale,phase){
  ctx.globalAlpha=.32;ctx.strokeStyle=co;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,3,40+stage*3,35+stage*3,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
  const eye=(x1,y1)=>{ellipse(ctx,x1,y1,3.6,4.8,'#172034');ellipse(ctx,x1-1,y1-1.5,1.1,1.3,'#fff');};
  const glow=(x1,y1,r)=>{ctx.save();ctx.globalAlpha=.8;ctx.shadowColor=co;ctx.shadowBlur=14;ellipse(ctx,x1,y1,r,r,co);ctx.restore();};
+ ctx.shadowColor=co;ctx.shadowBlur=8+stage*4;
  if(id==='ashcat'){
   ctx.strokeStyle=co;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(22,12);ctx.bezierCurveTo(44,17,44,-6,33,-14);ctx.stroke();drawFlame(ctx,32,-23,12,co,'#ffe5a0');
   ellipse(ctx,-1,10,25,18,co,st,2);ellipse(ctx,-9,-12,20,18,co,st,2);
@@ -614,6 +696,8 @@ function drawCreature(id,stage,x,y,scale,phase){
  }else{
   ellipse(ctx,0,0,22,20,co,st,2);eye(-7,-3);eye(7,-3);
  }
+ drawPartnerOrnaments(id,stage,el,phase);
+ ctx.shadowBlur=0;
  if(stage>=2){ctx.strokeStyle='#ffffff88';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,4,35+stage*2,.1,Math.PI*1.6);ctx.stroke();}
  if(stage>=5){for(let i=0;i<7;i++)drawSpark(ctx,Math.cos(i/7*Math.PI*2)*43,Math.sin(i/7*Math.PI*2)*30,3,co);}
  ctx.restore();
@@ -752,15 +836,59 @@ function collectFieldObject(obj){
  }
  save();updateHud();toast(obj.name+' 획득! '+reward);
 }
+function drawLobbyScene(w,h,time){
+ const bg=ctx.createLinearGradient(0,0,w,h);
+ bg.addColorStop(0,'#102949');bg.addColorStop(.46,'#07182e');bg.addColorStop(1,'#040d1d');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ const cx=w*.5,cy=h*.485,element=getElement(),co=element.color;
+ const haze=ctx.createRadialGradient(cx,cy,8,cx,cy,Math.max(w,h)*.58);
+ haze.addColorStop(0,co+'28');haze.addColorStop(.45,'#286b9140');haze.addColorStop(1,'#020a1900');
+ ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+ const orbitData=[[w*.31,h*.19,-.18,'#74ddff88'],[w*.38,h*.25,.23,'#a79cff77'],[w*.26,h*.15,.72,'#e7c78766']];
+ orbitData.forEach((o,i)=>{
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(o[2]+Math.sin(time*.08+i)*.025);
+  ctx.strokeStyle=o[3];ctx.lineWidth=i===1?1.2:1.6;ctx.shadowColor=o[3];ctx.shadowBlur=9;
+  ctx.beginPath();ctx.ellipse(0,0,o[0],o[1],0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ });
+ for(let i=0;i<54;i++){
+  const x=(i*197+Math.sin(time*.13+i)*22)%w,y=(i*113+Math.cos(time*.17+i*1.7)*18)%(h*.78);
+  ctx.globalAlpha=.22+(.5+.5*Math.sin(time*1.5+i))*.46;
+  drawSpark(ctx,x,y,1.2+(i%4)*.55,i%4===0?'#fff0bf':i%3===0?'#9beaff':'#c7d9ff');
+ }
+ ctx.globalAlpha=1;
+ const planets=[[cx+w*.31,cy-h*.19,18,'#7ee7ff'],[cx-w*.34,cy+h*.12,10,'#9feaff'],[cx+w*.22,cy+h*.25,8,'#ffd18b'],[cx-w*.23,cy-h*.24,6,co]];
+ planets.forEach(p=>{
+  const g=ctx.createRadialGradient(p[0]-p[2]*.35,p[1]-p[2]*.4,1,p[0],p[1],p[2]*1.9);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.25,p[3]);g.addColorStop(.7,p[3]+'bb');g.addColorStop(1,p[3]+'00');
+  ctx.save();ctx.shadowColor=p[3];ctx.shadowBlur=18;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],p[2]*1.9,0,Math.PI*2);ctx.fill();ctx.restore();
+ });
+ const floorY=h*.615;
+ ctx.save();ctx.shadowColor='#68ddff';ctx.shadowBlur=22;
+ const floor=ctx.createRadialGradient(cx,floorY,4,cx,floorY,Math.max(110,w*.22));
+ floor.addColorStop(0,'#77e9ff44');floor.addColorStop(.6,'#3b9ecb20');floor.addColorStop(1,'#06172b00');
+ ctx.fillStyle=floor;ctx.beginPath();ctx.ellipse(cx,floorY,Math.max(120,w*.23),h*.045,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#81eaff';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(cx,floorY,Math.max(115,w*.22),h*.038,0,0,Math.PI*2);ctx.stroke();
+ ctx.restore();
+ ctx.globalAlpha=.65;ctx.strokeStyle='#9ceeff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-w*.17,floorY+h*.09);ctx.lineTo(cx+w*.17,floorY+h*.09);ctx.stroke();ctx.globalAlpha=1;
+ drawCreature(state.active,state.progress[state.active]?.stage||1,cx,cy+3,Math.min(2.25,Math.max(1.15,h/400)),time);
+ ctx.save();ctx.globalAlpha=.65;ctx.shadowColor=co;ctx.shadowBlur=23;ctx.fillStyle=co+'55';ctx.beginPath();ctx.ellipse(cx,floorY-7,42,8,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ const vignette=ctx.createRadialGradient(cx,h*.45,Math.min(w,h)*.22,cx,h*.48,Math.max(w,h)*.72);
+ vignette.addColorStop(0,'#02081500');vignette.addColorStop(1,'#020815aa');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+}
 function drawWorld(ms){
  const w=window.innerWidth,h=window.innerHeight,d=Math.min(window.devicePixelRatio||1,2);
  ctx.setTransform(d,0,0,d,0,0);
  const dt=Math.min(.05,(ms-lastFrame)/1000||0);lastFrame=ms;worldTime+=dt;
+ if(!$('#title-screen').classList.contains('hidden')){
+  drawLobbyScene(w,h,worldTime);
+  requestAnimationFrame(drawWorld);
+  return;
+ }
  const speed=190;
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
  let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
  const mag=Math.hypot(dx,dy);if(mag>1){dx/=mag;dy/=mag;}
- if(state.started&&modalRoot.classList.contains('hidden')&&!modalPracticeBlocked()){
+ if(state.started&&$('#title-screen').classList.contains('hidden')&&modalRoot.classList.contains('hidden')&&!modalPracticeBlocked()){
   player.x=Math.max(90,Math.min(3510,player.x+dx*speed*dt));
   player.y=Math.max(90,Math.min(2310,player.y+dy*speed*dt));
   if(mag>.05){player.phase+=dt*7;state.position.x=player.x;state.position.y=player.y;}
@@ -838,7 +966,7 @@ function drawWildBattle(message){
  if(!wildBattle)return;
  const m=wildBattle.monster,p=getPartner(),el=getElement(),mult=getElementMultiplier(p.element,wildBattle.enemyElement.id);
  openModal('FIELD ENCOUNTER','야생 전투',m.name+' · '+wildBattle.enemyElement.name+' 속성 · '+(m.rank||'일반')+' · 위험도 '+m.level,
- '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 파트너</div><div class="hero-art" style="min-height:110px;--glow:'+el.color+'44"><span class="big-symbol">'+ICONS[state.active]+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.playerHp+' / '+getStats().체력+'</strong></div></div><div class="battle-side"><div class="muted">필드 몬스터</div><div class="hero-art" style="min-height:110px;--glow:'+wildBattle.enemyElement.color+'44"><span class="big-symbol">'+({ember:'♨',aqua:'❖',verdant:'❧',storm:'ϟ',terra:'⬡'}[state.region])+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.enemyHp+'</strong></div></div></div><div class="notice">속성 상성: '+(mult>1?'유리한 상성 · 피해 1.35배':mult<1?'불리한 상성 · 피해 0.75배':'일반 상성 · 피해 1.0배')+'. '+message+'</div><div class="inline-row"><button class="btn" data-action="wild-attack">일반 공격</button><button class="btn" data-action="wild-skill">속성 기술</button><button class="btn ghost" data-action="wild-run">후퇴</button></div>');
+ '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 파트너</div><div class="hero-art" style="min-height:110px;--glow:'+el.color+'44"><canvas class="partner-preview hero-preview" data-partner="'+state.active+'" data-stage="'+getProgress().stage+'" width="400" height="280"></canvas></div><div class="list-row"><span>HP</span><strong>'+wildBattle.playerHp+' / '+getStats().체력+'</strong></div></div><div class="battle-side"><div class="muted">필드 몬스터</div><div class="hero-art" style="min-height:110px;--glow:'+wildBattle.enemyElement.color+'44"><span class="big-symbol">'+({ember:'♨',aqua:'❖',verdant:'❧',storm:'ϟ',terra:'⬡'}[state.region])+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.enemyHp+'</strong></div></div></div><div class="notice">속성 상성: '+(mult>1?'유리한 상성 · 피해 1.35배':mult<1?'불리한 상성 · 피해 0.75배':'일반 상성 · 피해 1.0배')+'. '+message+'</div><div class="inline-row"><button class="btn" data-action="wild-attack">일반 공격</button><button class="btn" data-action="wild-skill">속성 기술</button><button class="btn ghost" data-action="wild-run">후퇴</button></div>');
 }
 function wildAttack(skill){
  if(!wildBattle)return;
@@ -879,6 +1007,7 @@ document.addEventListener('click',e=>{
  if(!btn)return;
  const a=btn.dataset.action,id=btn.dataset.id,kind=btn.dataset.kind;
  if(a==='continue'){enterWorld();}
+ else if(a==='begin-adventure')startAdventure();
  else if(a==='partner')openPartnerMenu();
  else if(a==='partner-detail')partnerDetail(id);
  else if(a==='codex')openCodex();
