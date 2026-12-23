@@ -390,7 +390,6 @@ function updatePracticeHud(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
  const bar=(id,value,max)=>{const node=$(id);if(node)node.style.width=Math.max(0,value/max*100)+'%';};
  set('#p-hp',Math.ceil(p.playerHp));set('#e-hp',Math.ceil(p.enemyHp));
- const minutes=Math.floor(p.time/60),seconds=Math.floor(p.time%60);
  const remaining=Math.max(0,180-p.time),minutes=Math.floor(remaining/60),seconds=Math.floor(remaining%60);
  set('#battle-time',String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'));
  set('#energy-label',p.energy.toFixed(1));
