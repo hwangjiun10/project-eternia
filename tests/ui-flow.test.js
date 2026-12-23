@@ -7,15 +7,15 @@ const gameJs = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
 test('app entry loads versioned CSS and the current game module', () => {
-  assert.match(indexHtml, /styles\\.css\\?v=/);
-  assert.match(indexHtml, /src\\/game\\.js\\?v=/);
+  assert.match(indexHtml, /styles\.css\?v=/);
+  assert.match(indexHtml, /src\/game\.js\?v=/);
 });
 
 test('first-run intro waits for four-element reference art before enabling START', () => {
   for (const partnerId of ['ashcat','coralserpent','mossdeer','rockboar']) {
     assert.match(indexHtml, new RegExp('data-partner="' + partnerId + '"'));
   }
-  assert.match(gameJs, /const began=Date\\.now\\(\\),duration=5000/);
+  assert.match(gameJs, /const began=Date\.now\(\),duration=5000/);
   assert.match(gameJs, /partnerSheetReady/);
   assert.match(gameJs, /partnerSheetFailed/);
   assert.match(indexHtml, /id="intro-progress-fill"/);
@@ -33,6 +33,6 @@ test('battle entry repairs the deck before hiding the lobby and shows the match 
 
 test('runtime errors display a recoverable message instead of silently leaving a blank screen', () => {
   assert.match(indexHtml, /id="runtime-error"/);
-  assert.match(gameJs, /window\\.addEventListener\\('error'/);
+  assert.match(gameJs, /window\.addEventListener\('error'/);
   assert.match(gameJs, /reload-game/);
 });
