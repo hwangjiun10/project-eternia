@@ -9,5 +9,5 @@ const COOLDOWNS = Object.freeze({
 export function getCardCooldownSeconds(cardOrId){const id=typeof cardOrId==='string'?cardOrId:cardOrId?.id;return COOLDOWNS[id]??10;}
 export function cardCooldownRemaining(readyAt,now){const ready=Number.isFinite(readyAt)?readyAt:0;const current=Number.isFinite(now)?now:0;return Math.max(0,ready-current);}
 export function isInsideTerritory(point,side){if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;return side==='ally'?point.y>=.53&&point.y<=.98:point.y>=.02&&point.y<=.47;}
-export function clampToTerritory(point,side){const safeX=Math.min(.96,Math.max(.04,Number(point?.x)||.5));const safeY=Number.isFinite(point?.y)?point.y:(side==='ally'?.82:.18);return{x:safeX,y:side==='ally'?Math.min(.96,Math.max(.53,safeY)):Math.min(.47,Math.max(.04,safeY))};}
+export function clampToTerritory(point,side){const rawX=Number.isFinite(point?.x)?point.x:.5;const safeX=Math.min(.96,Math.max(.04,rawX));const safeY=Number.isFinite(point?.y)?point.y:(side==='ally'?.82:.18);return{x:safeX,y:side==='ally'?Math.min(.96,Math.max(.53,safeY)):Math.min(.47,Math.max(.04,safeY))};}
 export function guardDamage(damage,guarded){const value=Math.max(0,Number(damage)||0);return Math.round(guarded?value*.25:value);}
