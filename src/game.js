@@ -11,6 +11,15 @@ const modalEyebrow = $('#modal-eyebrow');
 const modalDesc = $('#modal-desc');
 const modalBody = $('#modal-body');
 const toastNode = $('#toast');
+const runtimeErrorNode = $('#runtime-error');
+function reportRuntimeIssue(message){
+ if(!runtimeErrorNode)return;
+ const detail=runtimeErrorNode.querySelector('[data-error-detail]');
+ if(detail)detail.textContent=String(message||'알 수 없는 실행 오류').slice(0,180);
+ runtimeErrorNode.classList.remove('hidden');
+}
+window.addEventListener('error',event=>reportRuntimeIssue(event.message||'게임 스크립트를 불러오지 못했습니다.'));
+window.addEventListener('unhandledrejection',event=>reportRuntimeIssue(event.reason?.message||event.reason||'비동기 처리 중 문제가 발생했습니다.'));
 const touchZone = $('#touch-zone');
 const touchKnob = $('#touch-knob');
 let joy={x:0,y:0,active:false};
@@ -666,7 +675,8 @@ function renderPartnerPreviews(root=document){
    glow.addColorStop(0,el.color+'38');glow.addColorStop(1,'#07142600');
    ctx.fillStyle=glow;ctx.fillRect(0,0,cw,ch);
    const stage=Math.max(1,Math.min(5,Number(node.dataset.stage)||state.progress[id]?.stage||1));
-   drawCreature(id,stage,cw*.5,ch*.64,Math.min(1.35,Math.max(.82,ch/72)),0);
+   const spriteScale=Math.min(1.35,Math.max(.38,Math.min(cw/150,ch/145)*1.12));
+   drawCreature(id,stage,cw*.5,ch*.58,spriteScale,0);
   }finally{ctx=oldCtx;}
  }
 }
@@ -1036,6 +1046,7 @@ document.addEventListener('click',e=>{
  else if(a==='use-card')useCard(id);
  else if(a==='leave-practice')returnToLobby();
  else if(a==='close')closeModal();
+ else if(a==='reload-game')window.location.reload();
  else if(a==='save-nickname'){
   const input=$('#nickname-input'),value=(input?.value||'').trim().slice(0,12);
   if(!value){toast('닉네임을 입력해 주세요.');return;}
