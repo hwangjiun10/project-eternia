@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENTS, REGIONS, PARTNERS, PARTNER_RARITY, ADVANTAGE, getElementMultiplier, CARDS } from '../src/catalog.js';
 
-test('ETERNIA defines exactly five elements and five matching regions', () => {
-  assert.equal(ELEMENTS.length, 5);
-  assert.equal(REGIONS.length, 5);
+test('ETERNIA defines exactly four elements and four matching regions', () => {
+  assert.equal(ELEMENTS.length, 4);
+  assert.equal(REGIONS.length, 4);
   for (const element of ELEMENTS) {
     assert.ok(REGIONS.some(region => region.element === element.id));
   }
 });
 
-test('all 15 partner species have five named and described evolution stages', () => {
-  assert.equal(PARTNERS.length, 15);
-  assert.equal(new Set(PARTNERS.map(partner => partner.id)).size, 15);
+test('all 12 partner species have five named and described evolution stages', () => {
+  assert.equal(PARTNERS.length, 12);
+  assert.equal(new Set(PARTNERS.map(partner => partner.id)).size, 12);
   for (const partner of PARTNERS) {
     assert.equal(partner.forms.length, 5, partner.id);
     assert.equal(partner.looks.length, 5, partner.id);
@@ -22,8 +22,8 @@ test('all 15 partner species have five named and described evolution stages', ()
   }
 });
 
-test('element advantage follows the specified five-element cycle', () => {
-  const cycle = ['fire', 'grass', 'earth', 'lightning', 'water'];
+test('element advantage follows the specified four-element cycle', () => {
+  const cycle = ['fire', 'grass', 'water', 'earth'];
   for (let i = 0; i < cycle.length; i++) {
     const attacker = cycle[i];
     const defender = cycle[(i + 1) % cycle.length];
