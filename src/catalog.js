@@ -90,5 +90,9 @@ export const CARDS = [
  {id:'bloom',name:'자연 회복',type:'회복',cost:4,element:'grass',rarity:'희귀',effect:'heal',power:235,desc:'자연의 힘으로 아군 거점을 크게 회복한다.'},
  {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:125,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
  {id:'earthquake',name:'대지진',type:'범위 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:250,desc:'전장 전체에 지진을 일으켜 적 거점을 강타한다.'},
- {id:'electricwall',name:'수정 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'푸른 수정 장벽이 아군 유닛을 보호한다.'}
+ {id:'electricwall',name:'수정 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'푸른 수정 장벽이 아군 유닛을 보호한다.'},
+ {id:'flame_rush',name:'홍염 질주',type:'돌진 공격',cost:3,element:'fire',rarity:'영웅',effect:'dashStrike',power:150,desc:'내 진영 안에서 목표 지점으로 돌진한 뒤 화염탄을 날린다.'},
+ {id:'tidal_prison',name:'해류 감옥',type:'속박',cost:4,element:'water',rarity:'영웅',effect:'rootDamage',power:118,desc:'해류의 고리로 범위 안의 적 유닛을 잠시 묶는다.'},
+ {id:'wild_bloom',name:'생명의 개화',type:'지속 회복',cost:4,element:'grass',rarity:'희귀',effect:'regen',power:160,desc:'풀 속성 회복 구역을 만들어 아군을 6초 동안 회복한다.'},
+ {id:'quake_breaker',name:'단층 붕괴',type:'넉백 공격',cost:5,element:'earth',rarity:'전설',effect:'knockback',power:205,desc:'지면을 갈라 적 유닛을 밀어내고 강한 피해를 준다.'}
 ];
