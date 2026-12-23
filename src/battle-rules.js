@@ -20,7 +20,11 @@ export const CARD_COOLDOWN_SECONDS = Object.freeze({
  bloom:15,
  pollen:12,
  earthquake:19,
- electricwall:12
+ electricwall:12,
+ flame_rush:13,
+ tidal_prison:16,
+ wild_bloom:15,
+ quake_breaker:20
 });
 export function getCardCooldownSeconds(cardOrId){
  const id=typeof cardOrId==='string'?cardOrId:cardOrId?.id;
