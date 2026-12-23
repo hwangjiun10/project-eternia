@@ -308,7 +308,7 @@ function pullGacha(kind,count){
  if(result){result.style.display='block';result.innerHTML='<b>획득 결과</b><p>'+results.map(safeText).join('<br>')+'</p>';}
  toast(count+'회 소환 완료');
 }
-function openFriends()function openFriends(){
+function openFriends(){
  openModal('SOCIAL GUILD','친구와 함께','계정·친구·초대 코드는 서버 인증과 실시간 동기화가 연결된 뒤 사용할 수 있습니다.',
  '<div class="hero-art" style="min-height:140px;--glow:#8bcfff44"><span class="big-symbol">♙</span></div><div class="notice"><b>온라인 기능 상태: 서버 연결 전</b><br>현재 버전은 브라우저 로컬 저장 기반입니다. 회원 가입, 친구 검색, 방 코드, 협동 전투, 실시간 PvP를 완료했다고 표시하지 않습니다. 이 기능을 열려면 인증·데이터베이스·실시간 통신 서버와 서버 측 전투 검증이 추가되어야 합니다.</div><div class="list-row"><span>로컬 플레이 기록</span><strong>사용 가능</strong></div><div class="list-row"><span>친구 검색 / 초대</span><strong>서버 필요</strong></div><div class="list-row"><span>실시간 PvP</span><strong>서버 필요</strong></div><button class="btn" data-action="battle">연습 전투 해보기</button>');
 }
