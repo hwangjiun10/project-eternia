@@ -1,4 +1,5 @@
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
+import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -89,7 +90,7 @@ function getStoneKey(element){return element+'stone';}
 function getStats(id=state.active){
  const p=getPartner(id),pr=getProgress(id),base={공격:50,방어:45,체력:100,속도:50};
  p.stats.forEach((k,i)=>base[k]=(base[k]||50)+([12,10,18,8][i]||0));
- const mult=1+(pr.stage-1)*.24+(pr.level-1)*.035;
+ const mult=stageStatMultiplier(pr.stage)+(pr.level-1)*.035;
  return {공격:Math.round(base.공격*mult),방어:Math.round(base.방어*mult),체력:Math.round(base.체력*mult),속도:Math.round(base.속도*mult)};
 }
 function xpNeed(level){return 60+level*35;}
@@ -129,24 +130,28 @@ function setupTitle(){
   :STARTERS;
  grid.innerHTML=ids.map(id=>{
   const partner=getPartner(id),el=getElement(id),selected=state.active===id,stage=state.progress[id]?.stage||1;
-  return '<button class="starter '+(selected?'selected':'')+'" style="--el:'+el.color+'" data-starter="'+id+'" aria-pressed="'+selected+'"><canvas class="partner-preview starter-preview" data-partner="'+id+'" data-stage="'+stage+'" width="120" height="80"></canvas><b>'+partner.forms[stage-1]+'</b><small>'+el.name+' · '+partner.role+'</small></button>';
+  return '<button class="starter '+(selected?'selected':'')+'" style="--el:'+el.color+'" data-starter="'+id+'" aria-pressed="'+selected+'"><canvas class="partner-preview starter-preview" data-partner="'+id+'" data-stage="'+stage+'" width="120" height="80"></canvas><b>'+partner.forms[stage-1]+'</b><small>'+el.name+'</small></button>';
  }).join('');
- if(state.started&&state.owned.length){
-  $('#title-message').innerHTML='<button class="lobby-start" data-action="continue">전투 시작</button><div class="lobby-save-note">저장된 파트너와 덱으로 AI 아레나에 입장합니다.</div>';
- }else{
-  $('#title-message').innerHTML='<button class="lobby-start" data-action="begin-adventure">선택한 파트너와 전투 시작</button><div class="lobby-save-note">전투에서 경험치를 얻고 파트너를 성장시키세요.</div>';
- }
+ const active=getPartner(),progress=getProgress(),element=getElement();
+ const hero=$('#lobby-main-partner');
+ if(hero){hero.dataset.partner=active.id;hero.dataset.stage=progress.stage;}
+ const label=$('#lobby-partner-name'),sub=$('#lobby-partner-element');
+ if(label)label.textContent=active.forms[progress.stage-1];
+ if(sub)sub.textContent=element.name+' 속성 · '+progress.stage+'단계';
+ $('#title-message').innerHTML='<div class="mode-grid"><button class="mode-card cpu-mode" data-action="cpu-match"><span class="mode-symbol">⚔</span><b>CPU 대전</b><small>3분 · 로컬 AI 상대</small><em>전투 시작</em></button><button class="mode-card online-mode" data-action="online-match"><span class="mode-symbol">◇</span><b>온라인 대전</b><small>실시간 대전 연결 메뉴</small><em>대전 메뉴 열기</em></button></div><div class="lobby-save-note">8장 덱을 구성하고 대표 파트너를 선택해 전투에 입장하세요.</div>';
+ document.body.classList.add('lobby-open');
  $('#ui').classList.add('lobby-mode');
  $('#ui').classList.remove('in-battle');
  $('#battle-screen').classList.add('hidden');
- requestAnimationFrame(()=>renderPartnerPreviews(grid));
+ requestAnimationFrame(()=>{renderPartnerPreviews(grid);renderPartnerPreviews($('#lobby-main-partner').parentElement);});
 }
-function enterWorld(){
+function enterWorld(mode='cpu'){
  $('#title-screen').classList.add('hidden');
  modalRoot.classList.add('hidden');
+ document.body.classList.remove('lobby-open');
  $('#ui').classList.remove('lobby-mode');
  $('#ui').classList.add('in-battle');
- save();updateHud();startPractice();
+ save();updateHud();startPractice(mode);
 }
 function chooseStarter(id){
  const allowed=state.started?state.owned:STARTERS;
@@ -157,17 +162,27 @@ function chooseStarter(id){
   node.classList.toggle('selected',selected);
   node.setAttribute('aria-pressed',String(selected));
  });
- renderPartnerPreviews($('#starter-grid'));
+ const p=getPartner(),pr=getProgress(),el=getElement(),hero=$('#lobby-main-partner');
+ if(hero){hero.dataset.partner=id;hero.dataset.stage=pr.stage;}
+ const label=$('#lobby-partner-name'),sub=$('#lobby-partner-element');
+ if(label)label.textContent=p.forms[pr.stage-1];
+ if(sub)sub.textContent=el.name+' 속성 · '+pr.stage+'단계';
+ renderPartnerPreviews($('#starter-grid'));renderPartnerPreviews($('#lobby-main-partner').parentElement);
 }
-function startAdventure(){
- const id=state.active;
- if(state.started&&state.owned.includes(id)){enterWorld();return;}
- if(!STARTERS.includes(id))return;
- state.started=true;state.active=id;state.owned=[id];
- state.progress[id]={stage:1,level:1,xp:0,bond:0,defeats:0};
- save();enterWorld();
- toast(getPartner(id).forms[0]+'와 첫 아레나 전투를 시작합니다.');
+function beginCpuMatch(){
+ if(!state.started||!state.owned.length){
+  state.started=true;
+  state.owned=[state.active];
+  state.progress[state.active]={stage:1,level:1,xp:0,bond:0,defeats:0};
+  save();
+ }
+ enterWorld('cpu');
 }
+function openOnlineLobby(){
+ openModal('ONLINE ARENA · NETWORK GATEWAY','온라인 대전','온라인 대전 메뉴입니다. 현재 프로젝트에는 실시간 매칭 서버가 아직 연결되지 않았습니다.',
+ '<div class="online-portal"><div class="online-portal-emblem">◇</div><div class="online-state"><i></i><b>ARENA SERVER OFFLINE</b><span>서버 연결 대기</span></div><div class="online-mode-options"><div class="list-row"><span>빠른 매칭</span><strong>서버 준비 중</strong></div><div class="list-row"><span>친구 초대 / 방 코드</span><strong>서버 준비 중</strong></div><div class="list-row"><span>실시간 PvP 동기화</span><strong>미연결</strong></div></div><div class="notice">이 화면은 온라인 대전 진입 UI입니다. 서로 다른 기기의 실제 대전은 계정·매칭·전투 동기화 서버가 연결된 뒤 활성화됩니다. 현재 CPU 대전은 정상적으로 플레이할 수 있습니다.</div><button class="btn" data-action="close">로비로 돌아가기</button></div>');
+}
+function startAdventure(){beginCpuMatch();}
 setupTitle();
 
 function updateHud(){
@@ -213,21 +228,30 @@ function openCodexDetail(id){
  '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+(owned?pr.stage:1)+'" width="400" height="280"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 파트너 카드를 획득해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
 }
 function openEvolution(){
- const id=state.active,p=getPartner(),pr=getProgress(),el=getElement(),next=pr.stage+1;
- if(next>5){openModal('AWAKENING COMPLETE','궁극 진화 완료','이 파트너는 다섯 번째 진화를 마쳤습니다.','<div class="hero-art" style="--glow:'+el.color+'66"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="5" width="400" height="280"></canvas></div><div class="notice">'+p.forms[4]+' · '+p.ultimate+'</div>');return;}
- const levelReq=[0,5,12,22,35][next-1];
- const stoneReq=[0,1,2,3,5][next-1];
- const stone=getStoneKey(p.element),have=state.items[stone]||0;
- const ok=pr.level>=levelReq&&have>=stoneReq;
- const stepCards=p.forms.map((n,i)=>'<div class="evo-step '+(i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+n+'</div></div>').join('');
- openModal('EVOLUTION ALTAR','진화의 제단',p.species+' · '+p.forms[pr.stage-1]+'에서 '+p.forms[next-1]+'로 성장합니다.',
- '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[next-1]+'</h3><div class="notice">'+p.looks[next-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>아레나 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 전투 보상과 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
+ const id=state.active,p=getPartner(),pr=getProgress(),el=getElement();
+ if(pr.stage>=5){
+  openModal('AWAKENING COMPLETE','궁극 진화 완료','이 파트너는 다섯 번째 진화를 마쳤습니다.','<div class="hero-art" style="--glow:'+el.color+'66"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="5" width="400" height="280"></canvas></div><div class="notice">'+p.forms[4]+' · '+p.ultimate+'</div>');
+  return;
+ }
+ const requirement=getEvolutionRequirement(pr.stage,p.element);
+ const levelReq=requirement.requiredLevel,stoneReq=requirement.stoneCount;
+ const stone=requirement.stoneKey,have=state.items[stone]||0,ok=pr.level>=levelReq&&have>=stoneReq;
+ const stepCards=p.forms.map((n,i)=>'<div class="evo-step '+(i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+n+'</div><div class="muted">'+(i+1<=pr.stage?'확인':'잠김')+'</div><canvas class="partner-preview evo-preview" data-partner="'+id+'" data-stage="'+(i+1)+'" width="110" height="74"></canvas></div>').join('');
+ openModal('EVOLUTION ALTAR','진화의 제단',p.species+' · '+p.forms[pr.stage-1]+'에서 '+p.forms[requirement.nextStage-1]+'로 성장합니다.',
+ '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[requirement.nextStage-1]+'</h3><div class="notice">'+p.looks[requirement.nextStage-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>아레나 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 전투 보상과 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
 }
 function evolveNow(){
- const p=getPartner(),pr=getProgress(),next=pr.stage+1,levelReq=[0,5,12,22,35][next-1],need=[0,1,2,3,5][next-1],key=getStoneKey(p.element);
- if(next>5||pr.level<levelReq||(state.items[key]||0)<need){toast('진화 조건이 아직 충족되지 않았습니다.');return;}
- state.items[key]-=need;pr.stage=next;state.player.gems+=10;save();updateHud();
- toast('진화 성공! '+p.forms[next-1]+'로 성장했습니다.');openEvolution();
+ const p=getPartner(),pr=getProgress(),result=evolvePartner(pr,state.items,p.element);
+ if(!result.ok){
+  toast(result.reason==='max-stage'?'이미 최종 진화 형태입니다.':'진화 조건이 아직 충족되지 않았습니다.');
+  return;
+ }
+ state.progress[state.active]=result.progress;
+ state.items=result.items;
+ state.player.gems+=10;
+ save();updateHud();
+ toast('진화 성공! '+p.forms[result.progress.stage-1]+'로 성장했습니다.');
+ openEvolution();
 }
 
 function openItems(){
@@ -323,13 +347,13 @@ function openSettings(){
 let practice=null,practiceTimer=0;
 function stopPractice(){if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}if(practice&&practice.active)practice.active=false;}
 function openBattle(){modalRoot.classList.add('hidden');startPractice();}
-function startPractice(){
+function startPractice(mode='cpu'){
  if(practice&&practice.active)return;
  if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
  const enemyElement=ADVANTAGE[getPartner().element]||'grass';
  const enemyPartner=PARTNERS.find(partner=>partner.element===enemyElement)||PARTNERS[0];
  practice={
-  active:true,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,lastEnemy:0,
+  active:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
   shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],enemyElement,
   enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
   deck:state.deck.slice(),hand:state.deck.slice(0,4),deckCursor:4
@@ -338,7 +362,7 @@ function startPractice(){
  practiceTimer=setInterval(()=>{
   if(!practice||!practice.active)return;
   stepPractice(.25);
-  if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=120){finishPractice();return;}
+  if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=180){finishPractice();return;}
   updatePracticeHud();
  },250);
 }
@@ -357,7 +381,7 @@ function renderPractice(){
  const ui=$('#battle-ui-content');
  $('#battle-screen').classList.remove('hidden');
  $('#ui').classList.add('in-battle');
- ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>LOCAL AI DUEL · REAL-TIME</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">00:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 상단 또는 하단 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱으로 공격로와 배치 위치 조절</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-result-shade hidden" id="battle-result"></div>';
+ ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>CPU 대전 · LOCAL AI</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">00:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 상단 또는 하단 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱으로 공격로와 배치 위치 조절</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-result-shade hidden" id="battle-result"></div>';
  renderBattleHand();updatePracticeHud();
 }
 function updatePracticeHud(){
@@ -367,6 +391,7 @@ function updatePracticeHud(){
  const bar=(id,value,max)=>{const node=$(id);if(node)node.style.width=Math.max(0,value/max*100)+'%';};
  set('#p-hp',Math.ceil(p.playerHp));set('#e-hp',Math.ceil(p.enemyHp));
  const minutes=Math.floor(p.time/60),seconds=Math.floor(p.time%60);
+ const remaining=Math.max(0,180-p.time),minutes=Math.floor(remaining/60),seconds=Math.floor(remaining%60);
  set('#battle-time',String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'));
  set('#energy-label',p.energy.toFixed(1));
  bar('#p-bar',p.playerHp,1000);bar('#e-bar',p.enemyHp,1000);bar('#energy-bar',p.energy,10);
@@ -460,19 +485,21 @@ function finishPractice(){
  if(!practice||practice.ended)return;
  practice.ended=true;practice.active=false;
  if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}
- const win=practice.enemyHp<=0;
+ const outcome=practice.enemyHp<=0?'win':practice.playerHp<=0?'loss':practice.enemyHp<practice.playerHp?'win':practice.enemyHp>practice.playerHp?'loss':'draw';
+ const win=outcome==='win';
  if(win){
   state.player.wins++;state.player.coins+=120;playerXp(45);levelUpPartner(state.active,35);
   state.items.exp++;save();updateHud();
  }
  const root=$('#battle-result');
  if(root){
-  root.innerHTML='<div class="battle-result-panel"><div class="modal-eyebrow">ARENA RESULT</div><h2>'+(win?'승리!':'전투 종료')+'</h2><p>'+(win?'상대 거점을 무너뜨렸어. 코인 120개와 성장 보상을 획득했어.':'상대의 진격을 막지 못했어. 덱과 배치 공격로를 바꿔 다시 도전해 보자.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button></div></div>';
+  root.innerHTML='<div class="battle-result-panel"><div class="modal-eyebrow">ARENA RESULT · 03:00</div><h2>'+(win?'승리!':outcome==='draw'?'무승부':'패배')+'</h2><p>'+(win?'아레나 전투에서 승리했습니다. 코인 120개와 성장 보상을 획득했습니다.':outcome==='draw'?'3분 종료 · 두 거점의 체력이 같아 무승부입니다.':'상대에게 거점 체력 우위를 내주었습니다. 덱과 배치를 바꾸어 다시 도전해 보세요.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button></div></div>';
   root.classList.remove('hidden');
  }
 }
 function returnToLobby(){
  stopPractice();practice=null;
+ document.body.classList.add('lobby-open');
  $('#battle-screen').classList.add('hidden');
  $('#ui').classList.remove('in-battle');$('#ui').classList.add('lobby-mode');
  $('#title-screen').classList.remove('hidden');
@@ -481,8 +508,8 @@ function returnToLobby(){
 function leavePractice(){returnToLobby();}
 let lastFrame=0,worldTime=0;
 function resize(){
- const d=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;
- canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';
+ const d=Math.min(window.devicePixelRatio||1,3),w=window.innerWidth,h=window.innerHeight;
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.setTransform(d,0,0,d,0,0);
 }
 window.addEventListener('resize',resize);resize();
@@ -740,59 +767,91 @@ function drawLobbyScene(w,h,time){
  vignette.addColorStop(0,'#02081500');vignette.addColorStop(1,'#020815aa');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
 }
 function drawBattleScene(w,h,time,p){
- const bg=ctx.createLinearGradient(0,0,0,h);
- bg.addColorStop(0,'#13243a');bg.addColorStop(.48,'#0c2c39');bg.addColorStop(1,'#172d37');
+ const dpr=Math.min(window.devicePixelRatio||1,3);
+ const bg=ctx.createLinearGradient(0,0,w,h);
+ bg.addColorStop(0,'#09172c');bg.addColorStop(.5,'#123449');bg.addColorStop(1,'#090f20');
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- const left=18,top=62,arenaW=w-36,arenaH=Math.max(100,h-176),bottom=top+arenaH;
+ const left=12,top=Math.max(112,Math.round(h*.145)),arenaW=w-24,arenaH=Math.max(250,h-top-160),bottom=top+arenaH,cx=left+arenaW*.5;
  ctx.save();
- roundedRect(ctx,left,top,arenaW,arenaH,18,'#245d49','#b4dfd188');
+ ctx.shadowColor='#000a';ctx.shadowBlur=24;
+ roundedRect(ctx,left,top,arenaW,arenaH,20,'#19394a','#e8d6adcc',2);
+ ctx.shadowBlur=0;
  const field=ctx.createLinearGradient(left,top,left+arenaW,bottom);
- field.addColorStop(0,'#28684f');field.addColorStop(.48,'#347457');field.addColorStop(.52,'#2c654e');field.addColorStop(1,'#28634d');
- roundedRect(ctx,left+3,top+3,arenaW-6,arenaH-6,15,field);
- const laneYs=[top+arenaH*.34,top+arenaH*.68];
- laneYs.forEach((y,index)=>{
-  ctx.save();ctx.fillStyle=p&&p.selectedLane===index?'#b8f4ff20':'#061a291c';
-  roundedRect(ctx,left+10,y-26,arenaW-20,52,12,ctx.fillStyle);
-  ctx.strokeStyle=p&&p.selectedLane===index?'#a8efff88':'#d7edcb27';ctx.lineWidth=p&&p.selectedLane===index?2:1;
-  ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(left+20,y);ctx.lineTo(left+arenaW-20,y);ctx.stroke();ctx.setLineDash([]);
+ field.addColorStop(0,'#347b58');field.addColorStop(.45,'#286b51');field.addColorStop(1,'#1b493e');
+ roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,16,field,'#c8f1d333');
+ const laneXs=[left+arenaW*.31,left+arenaW*.69];
+ laneXs.forEach((x,index)=>{
+  const active=p&&p.selectedLane===index;
+  ctx.save();
+  roundedRect(ctx,x-23,top+10,46,arenaH-20,13,active?'#c6fff01b':'#051e2719',active?'#c8f6e477':'#ddf6df26');
+  const sheen=ctx.createLinearGradient(x-18,top,x+18,top);
+  sheen.addColorStop(0,'#ffffff00');sheen.addColorStop(.5,active?'#e0fff024':'#ffffff0b');sheen.addColorStop(1,'#ffffff00');
+  roundedRect(ctx,x-18,top+12,36,arenaH-24,10,sheen);
   ctx.restore();
  });
- const riverX=left+arenaW*.5,water=ctx.createLinearGradient(riverX-20,0,riverX+20,0);
- water.addColorStop(0,'#2d91a4');water.addColorStop(.5,'#56b9c3');water.addColorStop(1,'#267d9a');
- ctx.fillStyle=water;ctx.fillRect(riverX-19,top+2,38,arenaH-4);
+ const riverY=top+arenaH*.5,river=ctx.createLinearGradient(0,riverY-18,0,riverY+18);
+ river.addColorStop(0,'#2c8da9');river.addColorStop(.5,'#76d4d2');river.addColorStop(1,'#206c89');
+ ctx.fillStyle=river;ctx.fillRect(left+4,riverY-17,arenaW-8,34);
  for(let i=0;i<2;i++){
-  const y=laneYs[i];roundedRect(ctx,riverX-31,y-20,62,40,6,'#a78b68','#f1d4a1',2);
-  for(let plank=0;plank<6;plank++){ctx.strokeStyle='#5b4739aa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(riverX-26+plank*10,y-17);ctx.lineTo(riverX-26+plank*10,y+17);ctx.stroke();}
-  ctx.strokeStyle='#f6dfb0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(riverX-28,y-19);ctx.lineTo(riverX+28,y-19);ctx.moveTo(riverX-28,y+19);ctx.lineTo(riverX+28,y+19);ctx.stroke();
+  const x=laneXs[i];
+  ctx.save();ctx.shadowColor='#c6f0df55';ctx.shadowBlur=12;
+  roundedRect(ctx,x-22,riverY-30,44,60,7,'#a8895f','#f5dbad',2);
+  for(let plank=0;plank<6;plank++){
+   ctx.strokeStyle='#503d32aa';ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(x-18+plank*7.2,riverY-25);ctx.lineTo(x-18+plank*7.2,riverY+25);ctx.stroke();
+  }
+  ctx.strokeStyle='#fff0c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-21,riverY-27);ctx.lineTo(x+21,riverY-27);ctx.moveTo(x-21,riverY+27);ctx.lineTo(x+21,riverY+27);ctx.stroke();
+  ctx.restore();
  }
- for(let i=0;i<16;i++){const x=left+28+i*(arenaW-56)/15;ctx.globalAlpha=.17;drawSpark(ctx,x,top+11+(i%2)*9,3,i%2?'#c4f3d1':'#c8eaff');}
+ for(let i=0;i<24;i++){
+  const x=left+10+i*(arenaW-20)/23;
+  ctx.globalAlpha=.16;drawSpark(ctx,x,top+16+(i%3)*8,2.5,i%2?'#d5ffe0':'#d7f6ff');
+ }
  ctx.globalAlpha=1;
- const tower=(x,y,enemy,scale=1)=>{
+ const tower=(x,y,enemy,scale=1,core=false)=>{
   ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-  const main=enemy?'#744d59':'#426c82',light=enemy?'#d89a96':'#9bd9e8',glow=enemy?'#ff9a98':'#83e8ff';
-  ctx.shadowColor=glow;ctx.shadowBlur=12;roundedRect(ctx,-13,-19,26,36,5,main,light);
-  poly(ctx,[[-17,-16],[-13,-28],[-6,-22],[0,-31],[7,-22],[13,-28],[17,-16]],main,light,1.5);
-  roundedRect(ctx,-5,-8,10,15,3,enemy?'#3b293d':'#19384b',light,1);ellipse(ctx,0,-4,3,3,glow);
-  ctx.shadowBlur=0;ctx.strokeStyle=light;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-18,17);ctx.lineTo(18,17);ctx.stroke();ctx.restore();
+  const main=enemy?'#653f59':'#285b70',light=enemy?'#f1aaa2':'#b5f2e3',glow=enemy?'#ff9d99':'#86f7df';
+  const metal=ctx.createLinearGradient(-17,-24,18,23);
+  metal.addColorStop(0,enemy?'#d18a88':'#72bdc5');metal.addColorStop(.35,main);metal.addColorStop(1,'#0d2638');
+  ctx.shadowColor=glow;ctx.shadowBlur=core?20:12;
+  roundedRect(ctx,-15,-21,30,42,7,metal,light);
+  poly(ctx,[[-19,-16],[-14,-31],[-6,-23],[0,-36],[7,-23],[14,-31],[19,-16]],main,light,1.7);
+  roundedRect(ctx,-6,-10,12,18,4,enemy?'#3c2940':'#173949',light,1);
+  ellipse(ctx,0,-5,4,4,glow,'#ffffffaa',1);
+  const shine=ctx.createLinearGradient(-12,-18,9,5);shine.addColorStop(0,'#ffffff85');shine.addColorStop(.35,'#ffffff15');shine.addColorStop(1,'#ffffff00');
+  roundedRect(ctx,-12,-18,9,27,3,shine);
+  if(core){drawCrystal(ctx,0,-31,8,light);}
+  ctx.shadowBlur=0;ctx.strokeStyle=light;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-19,20);ctx.lineTo(19,20);ctx.stroke();
+  ctx.restore();
  };
- tower(left+27,top+arenaH*.5,false,1.25);tower(left+77,laneYs[0],false,.9);tower(left+77,laneYs[1],false,.9);
- tower(left+arenaW-27,top+arenaH*.5,true,1.25);tower(left+arenaW-77,laneYs[0],true,.9);tower(left+arenaW-77,laneYs[1],true,.9);
+ tower(cx,top+28,true,1.08,true);
+ tower(laneXs[0],top+82,true,.78);tower(laneXs[1],top+82,true,.78);
+ tower(laneXs[0],bottom-82,false,.78);tower(laneXs[1],bottom-82,false,.78);
+ tower(cx,bottom-28,false,1.08,true);
  if(p){
   const units=[...p.allyUnits.map(unit=>({...unit,side:'ally'})),...p.enemyUnits.map(unit=>({...unit,side:'enemy'}))];
   units.forEach((unit,index)=>{
-   const px=left+unit.x*arenaW,py=laneYs[unit.lane||0]+Math.sin(time*2+index)*2;
-   ctx.save();ctx.globalAlpha=.28;ctx.fillStyle='#06111c';ctx.beginPath();ctx.ellipse(px,py+28,24,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
-   if(unit.attackFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,unit.attackFlash*7);ctx.shadowColor=unit.side==='ally'?'#a5f3ff':'#ffc0aa';ctx.shadowBlur=18;drawSpark(ctx,px+(unit.side==='ally'?18:-18),py-5,9,unit.side==='ally'?'#d9f9ff':'#ffe0d7');ctx.restore();}
+   const px=laneXs[unit.lane||0],py=top+(1-unit.x)*arenaH+Math.sin(time*2+index)*1.4;
+   ctx.save();ctx.globalAlpha=.34;ctx.fillStyle='#07121b';ctx.beginPath();ctx.ellipse(px,py+19,16,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+   if(unit.attackFlash>0){
+    ctx.save();ctx.globalAlpha=Math.min(1,unit.attackFlash*7);ctx.shadowColor=unit.side==='ally'?'#a5f3ff':'#ffc0aa';ctx.shadowBlur=16;
+    drawSpark(ctx,px,py-8,8,unit.side==='ally'?'#d9f9ff':'#ffe0d7');ctx.restore();
+   }
    ctx.save();ctx.translate(px,py);if(unit.side==='enemy')ctx.scale(-1,1);
    const partnerId=PARTNERS.some(partner=>partner.id===unit.partnerId)?unit.partnerId:state.active;
-   drawCreature(partnerId,unit.stage||1,0,0,.66,unit.walkPhase||time,true);ctx.restore();
-   const barW=42,bx=px-barW/2,by=py+33;
-   roundedRect(ctx,bx,by,barW,4,3,'#07151fbb');roundedRect(ctx,bx,by,barW*Math.max(0,unit.hp/unit.maxHp),4,3,unit.side==='ally'?'#87e4c5':'#f0a092');
-   ctx.save();ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#08111c';ctx.shadowBlur=4;ctx.fillText(unit.name,px,by+13);ctx.restore();
+   drawCreature(partnerId,unit.stage||1,0,0,.48,unit.walkPhase||time,true);ctx.restore();
+   const barW=36,bx=px-barW/2,by=py+23;
+   roundedRect(ctx,bx,by,barW,4,3,'#07151fdd');
+   roundedRect(ctx,bx,by,barW*Math.max(0,unit.hp/unit.maxHp),4,3,unit.side==='ally'?'#9df2d0':'#ff9f9a');
+   ctx.save();ctx.font='700 7px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#08111c';ctx.shadowBlur=4;ctx.fillText(unit.name,px,by+11);ctx.restore();
   });
  }
+ const gloss=ctx.createLinearGradient(left,top,left,bottom);
+ gloss.addColorStop(0,'#ffffff17');gloss.addColorStop(.18,'#ffffff05');gloss.addColorStop(.5,'#ffffff00');gloss.addColorStop(1,'#01090f30');
+ roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,15,gloss);
+ ctx.strokeStyle='#f8e5bf55';ctx.lineWidth=1;roundedRect(ctx,left+5,top+5,arenaW-10,arenaH-10,14,null,'#f8e5bf44');
  const vignette=ctx.createRadialGradient(w*.5,h*.48,Math.min(w,h)*.2,w*.5,h*.48,Math.max(w,h)*.7);
- vignette.addColorStop(0,'#03101900');vignette.addColorStop(1,'#02081377');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+ vignette.addColorStop(0,'#03101900');vignette.addColorStop(1,'#02081355');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
  ctx.restore();
 }
 function drawWorld(ms){
@@ -846,6 +905,8 @@ document.addEventListener('click',e=>{
  else if(a==='return-lobby')returnToLobby();
  else if(a==='select-lane'){if(practice){practice.selectedLane=Number(btn.dataset.lane)||0;updatePracticeHud();}}
  else if(a==='begin-adventure')startAdventure();
+ else if(a==='cpu-match')beginCpuMatch();
+ else if(a==='online-match')openOnlineLobby();
  else if(a==='partner')openPartnerMenu();
  else if(a==='partner-detail')partnerDetail(id);
  else if(a==='codex')openCodex();
@@ -879,3 +940,29 @@ document.addEventListener('click',e=>{
  }
 });
 if(state.started&&state.owned.length){updateHud();}
+
+
+function initializeIntro(){
+ const screen=$('#intro-screen'),button=$('#intro-start'),fill=$('#intro-progress-fill'),percent=$('#intro-percent');
+ if(!screen||!button)return;
+ document.body.classList.add('intro-open','lobby-open');
+ renderPartnerPreviews(screen);
+ const began=Date.now(),duration=5000;
+ const progressTimer=setInterval(()=>{
+  const ratio=Math.min(1,(Date.now()-began)/duration);
+  if(fill)fill.style.width=(ratio*100)+'%';
+  if(percent)percent.textContent=Math.round(ratio*100)+'%';
+  if(ratio>=1){clearInterval(progressTimer);screen.classList.add('ready');button.disabled=false;}
+ },40);
+ button.addEventListener('click',()=>{
+  if(button.disabled)return;
+  screen.classList.add('leaving');
+  setTimeout(()=>{
+   screen.classList.add('hidden');
+   document.body.classList.remove('intro-open');
+   document.body.classList.add('lobby-open');
+   setupTitle();
+  },520);
+ });
+}
+initializeIntro();
