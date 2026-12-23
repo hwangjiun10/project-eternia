@@ -241,15 +241,16 @@ function equipWeapon(weaponId){
 function openDeck(){
  const deck=state.deck||DEFAULT_DECK;
  const cards=CARDS.map(c=>{
-  const el=ELEMENTS.find(e=>e.id===c.element)||ELEMENTS[0];
-  return '<div class="game-card"><span class="cost">'+c.cost+' 에너지</span><div class="muted">'+el.name+' · '+c.type+'</div><h4>'+c.name+'</h4><p>'+c.desc+'</p><button class="btn '+(deck.includes(c.id)?'':'ghost')+'" data-action="toggle-deck" data-id="'+c.id+'">'+(deck.includes(c.id)?'덱에서 제외':'덱에 추가')+'</button></div>';
+  const el=ELEMENTS.find(e=>e.id===c.element)||ELEMENTS[0],owned=state.cards.includes(c.id);
+  return '<div class="game-card"><span class="cost">'+c.cost+' ◈</span><div class="muted">'+el.name+' · '+c.type+' · '+c.rarity+'</div><h4>'+c.name+'</h4><p>'+c.desc+'</p><button class="btn '+(deck.includes(c.id)?'':'ghost')+'" data-action="toggle-deck" data-id="'+c.id+'" '+(owned?'':'disabled')+'>'+(deck.includes(c.id)?'덱에서 제외':owned?'덱에 추가':'미보유 · 소환 필요')+'</button></div>';
  }).join('');
- openModal('TACTICAL DECK','카드 덱','실시간 전략 대전에서 사용하는 8장 덱을 구성합니다. 카드 배치는 연습 전투에서 시험할 수 있습니다.',
- '<div class="inline-row" style="justify-content:space-between;margin-bottom:12px"><span class="muted">현재 덱 '+deck.length+' / 8장</span><span class="muted">카드 종류: 소환 · 공격 · 방어 · 회복 · 전술</span></div><div class="card-grid">'+cards+'</div><div class="notice">카드의 에너지 비용과 역할을 고려해 조합하세요. 현재 제공되는 배틀은 로컬 AI 연습전이며, 친구와의 실시간 대전은 서버 연결 전입니다.</div>');
+ openModal('TACTICAL DECK','카드 덱','소유한 카드 중 정확히 8장을 선택해 전략 전투 덱을 구성합니다.',
+ '<div class="inline-row" style="justify-content:space-between;margin-bottom:12px"><span class="muted">현재 덱 '+deck.length+' / 8장 · 카드 보유 '+state.cards.length+'장</span><span class="muted">소환으로 카드 획득</span></div><div class="card-grid">'+cards+'</div><div class="notice">현재 배틀은 로컬 AI 연습전입니다. 친구와의 실시간 PvP는 서버 연결 전입니다.</div>');
 }
 function toggleDeck(id){
  if(!CARDS.some(c=>c.id===id))return;
- if(state.deck.includes(id)){if(state.deck.length<=4){toast('덱은 최소 4장 이상이어야 합니다.');return;}state.deck=state.deck.filter(x=>x!==id);}
+ if(!state.cards.includes(id)){toast('아직 보유하지 않은 카드입니다. 카드 소환에서 획득하세요.');return;}
+ if(state.deck.includes(id)){if(state.deck.length<=4){toast('덱은 최소 4장 이상 유지해야 합니다.');return;}state.deck=state.deck.filter(x=>x!==id);}
  else{if(state.deck.length>=8){toast('덱은 최대 8장입니다. 먼저 카드를 제외하세요.');return;}state.deck.push(id);}
  save();openDeck();
 }
@@ -266,22 +267,21 @@ function pullGacha(kind,count){
  if(state.player.gems<cost){toast('보석이 부족합니다. 탐험과 임무에서 획득할 수 있습니다.');return;}
  state.player.gems-=cost;
  const results=[];
- const rarities=['일반','고급','희귀','영웅','전설'];
- const weights=[50,30,15,4,1];
+ const rarities=['일반','고급','희귀','영웅','전설'],weights=[50,30,15,4,1];
  for(let i=0;i<count;i++){
   let roll=Math.random()*100,rarity='일반';
   for(let j=0;j<weights.length;j++){if(roll<weights[j]){rarity=rarities[j];break;}roll-=weights[j];}
   if(kind==='materials'){
    const pools={일반:['exp','bond'],고급:['skill','bond'],희귀:[getStoneKey(getPartner().element),'exp'],영웅:[getStoneKey(getPartner().element),'skill'],전설:['skill',getStoneKey(getPartner().element)]};
-   const item=pools[rarity][Math.floor(Math.random()*pools[rarity].length)];
+   const pool=pools[rarity],item=pool[Math.floor(Math.random()*pool.length)];
    state.items[item]=(state.items[item]||0)+1;results.push((ITEMS.find(x=>x.id===item)?.name||item)+' ['+rarity+']');
   }else if(kind==='equipment'){
-   const w=WEAPON_POOL[Math.floor(Math.random()*WEAPON_POOL.length)];
-   if(!state.weapons.includes(w.id)){state.weapons.push(w.id);results.push(w.name+' ['+rarity+']');}
+   const pool=WEAPON_POOL.filter(x=>x.rarity===rarity),w=pool[Math.floor(Math.random()*pool.length)];
+   if(!state.weapons.includes(w.id)){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
    else{state.player.coins+=80;results.push('중복 '+w.name+' → 코인 +80');}
   }else{
-   const c=CARDS[Math.floor(Math.random()*CARDS.length)];
-   if(!state.cards.includes(c.id)){state.cards.push(c.id);results.push(c.name+' ['+rarity+']');}
+   const pool=CARDS.filter(x=>x.rarity===rarity),c=pool[Math.floor(Math.random()*pool.length)];
+   if(!state.cards.includes(c.id)){state.cards.push(c.id);results.push(c.name+' ['+c.rarity+']');}
    else{state.player.coins+=50;results.push('중복 '+c.name+' → 코인 +50');}
   }
  }
@@ -290,7 +290,6 @@ function pullGacha(kind,count){
  if(result){result.style.display='block';result.innerHTML='<b>획득 결과</b><p>'+results.map(safeText).join('<br>')+'</p>';}
  toast(count+'회 소환 완료');
 }
-
 const REGION_MONSTERS={
  ember:['잿불 정찰자','용암 딱정벌레','화산 새끼수호자'],
  aqua:['산호 유영체','심해 물방울','안개 해파리'],
@@ -351,21 +350,20 @@ function openBattle(){
  '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 전장</div><h3 style="color:#f1d6a0">파트너 전술단</h3><p class="muted">현재 대표 파트너: '+getPartner().forms[getProgress().stage-1]+'</p><div class="battle-arena"><span class="battle-unit">'+ICONS[state.active]+'</span><b>VS</b><span class="battle-unit">♜</span></div><div class="list-row"><span>덱 카드</span><strong>'+state.deck.length+' / 8</strong></div></div><div class="battle-side"><div class="muted">대전 방식</div><h3 style="color:#f1d6a0">전략 카드 연습전</h3><p class="muted">카드를 배치해 상대 거점 체력을 먼저 0으로 만드세요. 시간이 흐르면 에너지가 회복됩니다.</p><div class="list-row"><span>전투 규칙</span><strong>거점 HP 1000</strong></div><div class="list-row"><span>에너지</span><strong>최대 10 · 자동 회복</strong></div><button class="btn" data-action="start-practice">AI 연습전 시작</button></div></div><div class="notice">현재 구현: 로컬 AI 상대와 카드 사용·에너지 회복·거점 체력 전투. 미구현: 다른 사용자와 실시간 매칭 및 서버 동기화.</div><button class="btn ghost" data-action="deck">8장 덱 편집</button>');
 }
 function startPractice(){
- if(state.deck.length<4){toast('먼저 덱에 카드 4장 이상을 넣어 주세요.');return;}
- practice={active:true,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,lastEnemy:0,shield:0,slow:false,ended:false};
+ if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
+ practice={active:true,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,lastEnemy:0,shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],enemyElement:ADVANTAGE[getPartner().element],ended:false};
  renderPractice();
  practiceTimer=setInterval(()=>{
   if(!practice||!practice.active)return;
-  practice.time+=.25;practice.energy=Math.min(10,practice.energy+.25);
-  if(practice.time-practice.lastEnemy>=2.8){practice.lastEnemy=practice.time;let dmg=practice.slow?16:36;practice.slow=false;let blocked=Math.min(dmg,practice.shield);practice.shield-=blocked;practice.playerHp=Math.max(0,practice.playerHp-(dmg-blocked));}
-  if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=90){finishPractice();return;}
+  stepPractice(.25);
+  if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=120){finishPractice();return;}
   updatePracticeHud();
  },250);
 }
 function renderPractice(){
  const hand=(state.deck||DEFAULT_DECK).slice(0,8).map(id=>CARDS.find(c=>c.id===id)).filter(Boolean);
- modalEyebrow.textContent='LOCAL AI SKIRMISH';modalTitle.textContent='전술 거점전';modalDesc.textContent='카드를 선택해 전장을 조작하세요. 에너지는 초당 1씩 회복됩니다.';
- modalBody.innerHTML='<div class="battle-wrap"><div class="battle-side"><div class="muted">아군 거점</div><div class="list-row"><b>HP <span id="p-hp">1000</span></b><span id="p-shield">보호막 0</span></div><div class="progress"><i id="p-bar" style="width:100%;background:#87d5bf"></i></div></div><div class="battle-side"><div class="muted">상대 거점</div><div class="list-row"><b>HP <span id="e-hp">1000</span></b><span id="battle-time">0초</span></div><div class="progress"><i id="e-bar" style="width:100%;background:#e99b83"></i></div></div></div><div class="battle-arena" style="margin:12px 0"><span class="battle-unit">'+ICONS[state.active]+'</span><div><b>전장 중앙</b><div class="muted">에너지 <span id="energy-label">5.0</span> / 10</div><div class="battle-energy" style="width:160px;margin:7px auto"><i id="energy-bar" style="width:50%"></i></div><div class="muted" id="battle-log">전투를 시작했습니다.</div></div><span class="battle-unit">♜</span></div><div class="card-grid">'+hand.map(c=>'<div class="game-card"><span class="cost">'+c.cost+' ◈</span><div class="muted">'+c.type+' · '+c.element+'</div><h4>'+c.name+'</h4><p>'+c.desc+'</p><button class="btn" data-action="use-card" data-id="'+c.id+'">배치</button></div>').join('')+'</div><div class="inline-row" style="justify-content:space-between;margin-top:14px"><span class="muted">적은 일정 간격으로 거점에 반격합니다.</span><button class="btn ghost" data-action="leave-practice">전투 종료</button></div>';
+ modalEyebrow.textContent='LOCAL AI SKIRMISH';modalTitle.textContent='전술 거점전';modalDesc.textContent='8장 덱을 배치해 전선을 밀어내세요. 에너지는 초당 1씩 회복됩니다.';
+ modalBody.innerHTML='<div class="battle-wrap"><div class="battle-side"><div class="muted">아군 거점</div><div class="list-row"><b>HP <span id="p-hp">1000</span></b><span id="p-shield">보호막 0</span></div><div class="progress"><i id="p-bar" style="width:100%;background:#87d5bf"></i></div></div><div class="battle-side"><div class="muted">상대 거점 · '+elementName(practice.enemyElement)+' 속성</div><div class="list-row"><b>HP <span id="e-hp">1000</span></b><span id="battle-time">0초</span></div><div class="progress"><i id="e-bar" style="width:100%;background:#e99b83"></i></div></div></div><div class="battle-arena" style="margin:12px 0"><span class="battle-unit">'+ICONS[state.active]+'</span><div><b>실시간 전장</b><div class="muted">에너지 <span id="energy-label">5.0</span> / 10</div><div class="battle-energy" style="width:160px;margin:7px auto"><i id="energy-bar" style="width:50%"></i></div><div class="muted" id="battle-log">유닛을 배치해 상대 거점으로 진격하세요.</div></div><span class="battle-unit">♜</span></div><div id="unit-lane" class="unit-lane" aria-label="실시간 유닛 전장"></div><div class="card-grid">'+hand.map(c=>'<div class="game-card"><span class="cost">'+c.cost+' ◈</span><div class="muted">'+c.type+' · '+elementName(c.element)+' · '+c.rarity+'</div><h4>'+c.name+'</h4><p>'+c.desc+'</p><button class="btn" data-action="use-card" data-id="'+c.id+'">배치</button></div>').join('')+'</div><div class="inline-row" style="justify-content:space-between;margin-top:14px"><span class="muted">적 정찰대가 일정 간격으로 진격합니다.</span><button class="btn ghost" data-action="leave-practice">전투 종료</button></div>';
  updatePracticeHud();
 }
 function updatePracticeHud(){
@@ -375,20 +373,65 @@ function updatePracticeHud(){
  const bar=(id,value,max)=>{const n=$(id);if(n)n.style.width=Math.max(0,value/max*100)+'%';};
  set('#p-hp',Math.ceil(p.playerHp));set('#e-hp',Math.ceil(p.enemyHp));set('#p-shield','보호막 '+Math.ceil(p.shield));set('#battle-time',Math.floor(p.time)+'초');
  set('#energy-label',p.energy.toFixed(1));bar('#p-bar',p.playerHp,1000);bar('#e-bar',p.enemyHp,1000);bar('#energy-bar',p.energy,10);
+ const lane=$('#unit-lane');
+ if(lane){
+  const units=[...p.allyUnits.map(u=>({u,side:'ally'})),...p.enemyUnits.map(u=>({u,side:'enemy'}))];
+  lane.innerHTML='<div class="lane-mid"></div>'+units.map(({u,side})=>'<div class="lane-unit '+side+'" style="left:'+Math.max(1,Math.min(99,u.x*100))+'%" title="'+safeText(u.name)+' · HP '+Math.ceil(u.hp)+'"><span>'+u.icon+'</span><i style="width:'+Math.max(0,Math.min(100,u.hp/u.maxHp*100))+'%"></i></div>').join('');
+ }
+}
+function stepPractice(dt){
+ const p=practice;if(!p||!p.active)return;
+ p.time+=dt;p.energy=Math.min(p.maxEnergy,p.energy+dt);
+ if(p.time-p.lastEnemy>=7){
+  p.lastEnemy=p.time;
+  const hp=190+Math.floor(p.time/35)*25;
+  p.enemyUnits.push({name:'상대 정찰대',icon:'♜',element:p.enemyElement,x:.94,hp,maxHp:hp,dps:36,speed:.075,baseDamage:88});
+ }
+ p.slowTime=Math.max(0,p.slowTime-dt);p.boostTime=Math.max(0,p.boostTime-dt);
+ for(const ally of p.allyUnits){
+  const enemy=p.enemyUnits.find(unit=>Math.abs(unit.x-ally.x)<.105);
+  if(enemy){enemy.hp-=ally.dps*dt*(p.boostTime>0?1.25:1);ally.hp-=enemy.dps*dt;}
+  else ally.x+=ally.speed*dt*(p.boostTime>0?1.2:1);
+ }
+ for(const enemy of p.enemyUnits){
+  const engaged=p.allyUnits.some(ally=>Math.abs(ally.x-enemy.x)<.105);
+  if(!engaged)enemy.x-=enemy.speed*dt*(p.slowTime>0?.42:1);
+ }
+ p.allyUnits=p.allyUnits.filter(u=>u.hp>0&&u.x<1.04);
+ p.enemyUnits=p.enemyUnits.filter(u=>u.hp>0&&u.x>-.04);
+ for(const u of p.allyUnits.filter(u=>u.x>=1)){p.enemyHp=Math.max(0,p.enemyHp-u.baseDamage);u.x=1.05;}
+ for(const u of p.enemyUnits.filter(u=>u.x<=0)){
+  const multiplier=getElementMultiplier(u.element,getPartner().element);
+  let damage=Math.round(u.baseDamage*multiplier),blocked=Math.min(damage,p.shield);
+  p.shield-=blocked;p.playerHp=Math.max(0,p.playerHp-(damage-blocked));u.x=-.05;
+ }
+ p.allyUnits=p.allyUnits.filter(u=>u.x<=1);p.enemyUnits=p.enemyUnits.filter(u=>u.x>=0);
 }
 function useCard(id){
  if(!practice||!practice.active)return;
- const c=CARDS.find(x=>x.id===id);if(!c)return;
+ const c=CARDS.find(x=>x.id===id);if(!c||!state.deck.includes(id))return;
  if(practice.energy<c.cost){toast('에너지가 부족합니다.');return;}
  practice.energy-=c.cost;let msg='';
- if(id==='summon'){practice.enemyHp-=125;msg='파트너 유닛을 배치해 적 거점에 125 피해!';}
- else if(id==='flare'){practice.enemyHp-=165;msg='화염 폭발이 165 피해를 주었습니다.';}
- else if(id==='tide'){practice.playerHp=Math.min(1000,practice.playerHp+150);msg='회복의 물결로 거점 체력 +150.';}
- else if(id==='vine'){practice.slow=true;practice.enemyHp-=65;msg='덩굴 속박! 다음 반격 피해가 감소합니다.';}
- else if(id==='storm'){practice.enemyHp-=190;msg='연쇄 번개가 190 피해를 주었습니다.';}
- else if(id==='wall'){practice.shield+=160;msg='암석 장벽 보호막 +160.';}
- else if(id==='shield'){practice.shield+=120;msg='수정 방패 보호막 +120.';}
- else if(id==='dash'){practice.enemyHp-=95;practice.energy=Math.min(10,practice.energy+.4);msg='질풍 도약으로 빠르게 진입했습니다.';}
+ const multiplier=getElementMultiplier(c.element,practice.enemyElement);
+ if(c.effect==='summon'){
+  if(practice.allyUnits.length>=6){practice.energy+=c.cost;toast('전장에 배치할 수 있는 아군 유닛은 최대 6기입니다.');return;}
+  const candidate=PARTNERS.find(p=>p.element===c.element&&state.owned.includes(p.id));
+  const partner=candidate||getPartner(),pr=candidate?getProgress(candidate.id):getProgress(),stats=candidate?getStats(candidate.id):getStats();
+  const hp=Math.round((100+stats.체력*.55)*(c.id==='summon_earth'?1.25:1)),dps=25+stats.공격*.25;
+  practice.allyUnits.push({name:candidate?partner.forms[pr.stage-1]:({fire:'화염 정령',water:'해류 정령',grass:'숲의 수호자',lightning:'뇌전 추적자',earth:'대지 골렘'}[c.element]),icon:ICONS[partner.id]||'✦',element:c.element,x:.06,hp,maxHp:hp,dps,speed:.09+stats.속도*.00035,baseDamage:c.power});
+  msg=practice.allyUnits[practice.allyUnits.length-1].name+' 배치 · 적 거점으로 진격합니다.';
+ }else if(c.effect==='damage'){
+  const damage=Math.round(c.power*multiplier);practice.enemyHp=Math.max(0,practice.enemyHp-damage);msg=c.name+' · '+damage+' 피해 ('+multiplier.toFixed(2)+'배)';
+ }else if(c.effect==='heal'){
+  const before=practice.playerHp;practice.playerHp=Math.min(1000,practice.playerHp+c.power);const healed=Math.round(practice.playerHp-before);
+  practice.allyUnits.forEach(u=>u.hp=Math.min(u.maxHp,u.hp+c.power*.25));msg='아군 거점 회복 +'+healed;
+ }else if(c.effect==='shield'){
+  practice.shield+=c.power;msg='보호막 +'+c.power+' · 누적 '+Math.round(practice.shield);
+ }else if(c.effect==='slowDamage'){
+  practice.slowTime=5;const damage=Math.round(c.power*multiplier);practice.enemyHp=Math.max(0,practice.enemyHp-damage);msg='적 진격 5초 둔화 · '+damage+' 피해';
+ }else if(c.effect==='buff'){
+  practice.boostTime=6;msg='아군 유닛 이동·공격 강화 6초';
+ }
  $('#battle-log').textContent=msg;updatePracticeHud();
  if(practice.enemyHp<=0)finishPractice();
 }
