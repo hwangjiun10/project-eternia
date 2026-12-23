@@ -20,11 +20,11 @@ test('loading intro uses four lightweight runes and no final-form partner showca
   assert.match(gameJs,/partnerSheetReady/);
 });
 
-test('battle entry repairs the deck before hiding the lobby and shows the match countdown', () => {
+test('battle entry starts a 1v1 match and shows the match countdown', () => {
   const start = gameJs.indexOf('function enterWorld');
   const end = gameJs.indexOf('function chooseStarter', start);
   const block = gameJs.slice(start, end);
-  assert.ok(block.indexOf('normalizeBattleDeck') < block.indexOf("classList.add('hidden')"));
+  assert.ok(block.indexOf("startPractice(mode)") < block.indexOf("classList.add('hidden')"));
   assert.match(gameJs, /const sequence=MATCH_COUNTDOWN/);
   assert.match(gameJs, /id="match-countdown"/);
   assert.match(styles, /#battle-screen #match-countdown/);
