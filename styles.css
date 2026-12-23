@@ -179,7 +179,7 @@ body.touch-device #touch-knob{width:52px;height:52px;left:47px;top:47px;border:1
 .battle-exit{border:1px solid #ffffff38;border-radius:999px;padding:7px 11px;background:#ffffff0b;color:#dcebf3;font:700 10px 'Gowun Dodum',sans-serif;cursor:pointer;pointer-events:auto}
 .battle-exit:hover{border-color:#ffc0a8;color:#fff}
 .battle-logline{position:absolute;top:68px;left:50%;transform:translateX(-50%);max-width:70%;padding:5px 13px;border:1px solid #a9d8ed44;border-radius:999px;background:#071a2bbd;color:#d7eaf4;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px)}
-.battle-bottom-panel{position:absolute;left:148px;right:14px;bottom:8px;min-height:96px;display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:8px;align-items:stretch;pointer-events:auto}
+.battle-bottom-panel{position:absolute;left:122px;right:14px;bottom:8px;min-height:96px;display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:8px;align-items:stretch;pointer-events:auto}
 .battle-card-hand{display:grid;grid-template-columns:repeat(4,minmax(62px,1fr));gap:7px;min-width:0}
 .arena-card{position:relative;min-width:0;border:1px solid #97c9dc88;border-radius:11px;padding:6px 7px 7px;background:linear-gradient(150deg,#173952f2,#08182bef 82%);color:#eff9ff;text-align:left;cursor:pointer;box-shadow:0 7px 17px #0007,inset 0 1px #ffffff25;overflow:hidden;transition:transform .15s,border-color .15s}
 .arena-card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-color,#76dcff);box-shadow:0 0 9px var(--card-color,#76dcff)}
@@ -195,9 +195,9 @@ body.touch-device #touch-knob{width:52px;height:52px;left:47px;top:47px;border:1
 .battle-energy-track{width:72%;height:6px;border-radius:8px;background:#ffffff27;overflow:hidden}
 .battle-energy-track i{display:block;height:100%;background:linear-gradient(90deg,#8f70da,#d2c3ff);box-shadow:0 0 9px #b59aff;transition:width .2s}
 .battle-next-card{color:#b8c7d9;font-size:8px;text-align:center}
-.battle-placement{position:absolute;left:18px;bottom:17px;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.battle-placement{position:absolute;left:9px;bottom:108px;width:105px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
 .battle-lane-label{font:800 8px system-ui,sans-serif;letter-spacing:.08em;color:#c5deea;text-shadow:0 2px 8px #000;text-align:center}
-#touch-zone{position:relative;left:auto;bottom:auto;width:92px;height:92px;border:1px solid #a8e5ff99;border-radius:50%;background:radial-gradient(circle,#194a66b5 0 40%,#061a2ccf 72%);box-shadow:0 0 23px #72d9ff4d,inset 0 0 19px #9deaff25;backdrop-filter:blur(7px);pointer-events:auto;touch-action:none}
+#touch-zone{position:absolute;left:12px;bottom:8px;width:92px;height:92px;border:1px solid #a8e5ff99;border-radius:50%;background:radial-gradient(circle,#194a66b5 0 40%,#061a2ccf 72%);box-shadow:0 0 23px #72d9ff4d,inset 0 0 19px #9deaff25;backdrop-filter:blur(7px);pointer-events:auto;touch-action:none}
 #touch-zone:before{content:'';position:absolute;inset:7px;border:1px solid #b8eaff42;border-radius:50%;background:linear-gradient(0deg,transparent 49.5%,#b8eaff33 50%,transparent 50.5%),linear-gradient(90deg,transparent 49.5%,#b8eaff33 50%,transparent 50.5%)}
 #touch-knob{position:absolute;left:27px;top:27px;width:36px;height:36px;border:1px solid #def8ff;background:radial-gradient(circle at 33% 28%,#ffffffed,#8edfff99 58%,#397caecc);border-radius:50%;box-shadow:0 0 19px #78ddff99,inset 0 0 11px #ffffff88;pointer-events:none}
 .battle-result-shade{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#02091699;backdrop-filter:blur(5px);pointer-events:auto}
@@ -226,7 +226,7 @@ body.touch-device #touch-knob{width:52px;height:52px;left:47px;top:47px;border:1
  .arena-card small{font-size:7px}
  .battle-energy-value{font-size:17px}
  .battle-energy-track{width:78%}
- .battle-placement{left:5px;bottom:6px;width:104px;gap:3px}
+ .battle-placement{left:5px;bottom:98px;width:100px;gap:3px}
  #touch-zone{width:82px;height:82px}
  #touch-knob{left:24px;top:24px;width:34px;height:34px}
 }
