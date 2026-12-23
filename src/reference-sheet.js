@@ -26,6 +26,23 @@ export function extractPartner(sheet,id,stage){
  for(let x=0;x<w;x++){addBackground(x);addBackground((h-1)*w+x);}
  for(let y=0;y<h;y++){addBackground(y*w);addBackground(y*w+w-1);}
  while(head<tail){const i=queue[head++],x=i%w;if(x>0)addBackground(i-1);if(x<w-1)addBackground(i+1);addBackground(i-w);addBackground(i+w);}
+ // Remove enclosed white background pockets left between limbs and tails.
+ // Small white highlights and eyes are retained; only neutral, near-white
+ // connected regions large enough to be background are cleared.
+ const whiteSeen=new Uint8Array(w*h),whiteQueue=new Int32Array(w*h);
+ const isWhite=(i)=>{const k=i*4;return d[k+3]>0&&d[k]>=247&&d[k+1]>=247&&d[k+2]>=247;};
+ for(let start=0;start<w*h;start++){
+  if(whiteSeen[start]||!isWhite(start))continue;
+  let a=0,b=1,minX=w,minY=h,maxX=-1,maxY=-1;
+  whiteQueue[0]=start;whiteSeen[start]=1;
+  const add=(i)=>{if(i>=0&&i<w*h&&!whiteSeen[i]&&isWhite(i)){whiteSeen[i]=1;whiteQueue[b++]=i;}};
+  while(a<b){const i=whiteQueue[a++],x=i%w,y=(i/w)|0;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+   if(x>0)add(i-1);if(x<w-1)add(i+1);if(y>0)add(i-w);if(y<h-1)add(i+w);
+  }
+  if(b>=45&&maxX-minX>=5&&maxY-minY>=5){
+   for(let j=0;j<b;j++)d[whiteQueue[j]*4+3]=0;
+  }
+ }
  c.putImageData(im,0,0);
  // Find the largest connected foreground region: the creature, excluding titles and captions.
  const visited=new Uint8Array(w*h),q=new Int32Array(w*h);
