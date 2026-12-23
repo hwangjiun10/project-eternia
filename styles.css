@@ -525,3 +525,22 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
 .intro-hero:nth-child(4) .fx-lightning:before{animation-delay:2.66s!important}
 .intro-hero:nth-child(5) .fx-earth:before{animation-delay:3.51s!important}
 .intro-hero:nth-child(5) .fx-earth:after{animation-delay:3.62s!important}
+
+/* Runtime clarity and low-motion accessibility fixes */
+@media(prefers-reduced-motion:reduce){
+ #intro-screen .intro-hero{animation:none!important;opacity:1!important;transform:translate(-50%,-50%) scale(.43)!important}
+ #intro-screen .intro-skill-fx{display:none!important}
+ #intro-screen .intro-skill-name{display:none!important}
+ #intro-screen .intro-flash{animation:none!important;opacity:.4}
+ .match-countdown.pulse strong{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+}
+#intro-screen,#title-screen,#battle-screen,#modal-root{filter:none!important}
+#world{filter:none!important;image-rendering:auto}
+.runtime-error{position:fixed;z-index:100;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);display:grid;gap:7px;padding:14px;border:1px solid #ffb4a6;background:#2b1620f2;color:#fff;border-radius:14px;box-shadow:0 10px 35px #000b;font-size:12px}
+.runtime-error.hidden{display:none}
+.runtime-error span{color:#ffd6ce;font-size:10px;overflow-wrap:anywhere}
+.runtime-error button{justify-self:start;border:1px solid #ffe0d6;border-radius:8px;padding:7px 12px;color:#361a21;background:#ffe4d9;font-weight:900}
+#battle-screen #match-countdown{position:absolute;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:10px;visibility:visible!important;opacity:1;pointer-events:auto}
+#battle-screen #match-countdown.hidden{display:none!important}
+#battle-screen .battle-result-shade.hidden{display:none!important}
+.partner-preview{filter:none}
