@@ -568,7 +568,7 @@ function startPractice(mode='cpu',override=null){
  const deck=state.deck.slice(0,8);
  practice={
   active:false,countdown:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
-  shield:0,slowTime:0,boostTime:0,regenZones:[],allyUnits:[],enemyUnits:[],effects:[],projectiles:[],
+  shield:0,slowTime:0,boostTime:0,regenZones:[],damageZones:[],allyUnits:[],enemyUnits:[],effects:[],projectiles:[],
   enemyElement,enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
   deck,hand:deck.slice(0,4),deckCursor:4,cardReadyAt:{},selectedCard:null,
   basicAttackReadyAt:0,guardReadyAt:0,hero:createBattleFighter(partnerId,heroStage,'ally',.5,.82),
@@ -659,6 +659,17 @@ function stepPractice(dt){
   for(const unit of p.allyUnits)if(Math.hypot(unit.x-zone.x,unit.y-zone.y)<zone.radius)unit.hp=Math.min(unit.maxHp,unit.hp+zone.perSecond*dt);
  }
  p.regenZones=(p.regenZones||[]).filter(zone=>zone.remaining>0);
+ for(const zone of p.damageZones||[]){
+  zone.remaining-=dt;zone.tick-=dt;
+  if(zone.tick<=0){
+   const damage=zone.perTick*getElementMultiplier(zone.element,p.enemyElement);
+   for(const unit of p.enemyUnits)if(Math.hypot(unit.x-zone.x,unit.y-zone.y)<zone.radius)unit.hp=Math.max(0,unit.hp-damage);
+   if(Math.hypot(p.enemyHero.x-zone.x,p.enemyHero.y-zone.y)<zone.radius)applyHit(p.enemyHero,zone.perTick,zone.element);
+   if(zone.y<.085)p.enemyHp=Math.max(0,p.enemyHp-zone.perTick*.45);
+   zone.tick=.7;
+  }
+ }
+ p.damageZones=(p.damageZones||[]).filter(zone=>zone.remaining>0);
  if(p.time-p.lastEnemy>=7.5&&p.enemyUnits.length<5){
   p.lastEnemy=p.time;
   const enemy=getPartner(p.enemyPartnerId),stage=Math.min(5,1+Math.floor(p.time/55));
@@ -783,8 +794,9 @@ function useCard(id,aim=null){
    if(card.effect==='knockback')p.enemyHero.y=Math.max(.12,p.enemyHero.y-.07);
   }
   if(target.y<.085)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.5*multiplier*skillScale));
+  if(card.id==='lavafield')p.damageZones.push({x:target.x,y:target.y,radius:.2,remaining:4.2,tick:0,perTick:card.power*.105,element:card.element});
   if(card.effect==='slowDamage')p.slowTime=Math.max(p.slowTime,5);
-  addCombatEffect(card.effect==='rootDamage'?'root':card.effect==='knockback'?'impact':'spell',target.x,target.y,card.element,radius,.9);
+  addCombatEffect(card.effect==='rootDamage'?'root':card.effect==='knockback'?'knockback':'spell',target.x,target.y,card.element,radius,.9);
   message=card.effect==='rootDamage'?'해류 감옥 · 적 이동 봉쇄':card.effect==='knockback'?'단층 붕괴 · 적을 밀어냄':card.name+' · 상대 진영 타격';
  }else if(card.effect==='heal'){
   const targets=p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04);
@@ -1263,12 +1275,36 @@ function drawBattleScene(w,h,time,p){
   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(ex-px)*.55,py+(ey-py)*.55);ctx.stroke();
   ellipse(ctx,px,py,bolt.kind==='basic'?4:6,bolt.kind==='basic'?4:6,'#fff',color,2);ctx.restore();
  }
+ for(const zone of p.damageZones||[]){
+  const px=left+zone.x*arenaW,py=top+zone.y*arenaH,rad=zone.radius*Math.min(arenaW,arenaH);
+  ctx.save();ctx.globalAlpha=.2+.08*Math.sin(time*7);ctx.fillStyle='#ff703b';ctx.shadowColor='#ff6237';ctx.shadowBlur=12;
+  ctx.beginPath();ctx.ellipse(px,py,rad,rad*.42,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffc16e';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+ }
+ for(const zone of p.regenZones||[]){
+  const px=left+zone.x*arenaW,py=top+zone.y*arenaH,rad=zone.radius*Math.min(arenaW,arenaH);
+  ctx.save();ctx.globalAlpha=.22+.07*Math.sin(time*5);ctx.strokeStyle='#a9f58d';ctx.shadowColor='#8af58f';ctx.shadowBlur=10;ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(px,py,rad,rad*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ }
  for(const effect of p.effects){
   const ratio=Math.max(0,effect.life/effect.maxLife),px=left+effect.x*arenaW,py=top+effect.y*arenaH,color=ELEMENT_COLORS[effect.element]||'#fff';
   ctx.save();ctx.globalAlpha=ratio;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.lineWidth=3;
   const radius=(1-ratio)*effect.radius*Math.min(arenaW,arenaH)+8;
   ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.stroke();
   if(effect.type==='guard'||effect.type==='heal'){ctx.beginPath();ctx.arc(px,py,radius*.58,0,Math.PI*2);ctx.stroke();}
+  if(effect.type==='root'){
+   ctx.strokeStyle=effect.element==='water'?'#c5f4ff':'#b8f08d';ctx.lineWidth=3;
+   for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(px,py,radius*(.48+k*.17),time*.7+k*1.4,time*.7+k*1.4+1.2);ctx.stroke();}
+   for(let k=0;k<4;k++)drawSpark(ctx,px+Math.cos(k*1.57+time)*radius*.72,py+Math.sin(k*1.57+time)*radius*.72,4,color);
+  }
+  if(effect.type==='knockback'){
+   ctx.strokeStyle='#ffe2ac';ctx.lineWidth=3;ctx.beginPath();
+   for(let k=-1;k<=1;k++){ctx.moveTo(px+k*radius*.4,py-radius*.65);ctx.lineTo(px+k*radius*.15,py-radius*.1);ctx.lineTo(px+k*radius*.5,py+radius*.55);}ctx.stroke();
+  }
+  if(effect.type==='slash'){
+   ctx.strokeStyle='#fff1c5';ctx.lineWidth=5;ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(px-radius*.65,py+radius*.6);ctx.lineTo(px+radius*.65,py-radius*.6);ctx.stroke();
+   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-radius*.45,py+radius*.65);ctx.lineTo(px+radius*.8,py-radius*.45);ctx.stroke();
+  }
   if(effect.type==='spell'||effect.type==='impact'||effect.type==='hit'){for(let k=0;k<5;k++)drawSpark(ctx,px+Math.cos(k*1.256+time*3)*radius,py+Math.sin(k*1.256+time*3)*radius,4,color);}
   if(effect.element==='fire'){drawFlame(ctx,px-radius*.55,py-radius*.25,8,color,'#fff0b8');drawFlame(ctx,px+radius*.52,py+radius*.18,7,color,'#fff0b8');}
   else if(effect.element==='water'){ctx.strokeStyle='#d8fbff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(px,py,radius*.7,radius*.33,time*2,0,Math.PI*2);ctx.stroke();}
