@@ -11,14 +11,13 @@ test('app entry loads versioned CSS and the current game module', () => {
   assert.match(indexHtml, /src\/game\.js\?v=/);
 });
 
-test('first-run intro waits for four-element reference art before enabling START', () => {
-  for (const partnerId of ['ashcat','coralserpent','mossdeer','rockboar']) {
-    assert.match(indexHtml, new RegExp('data-partner="' + partnerId + '"'));
-  }
-  assert.match(gameJs, /const began=Date\.now\(\),duration=5000/);
-  assert.match(gameJs, /partnerSheetReady/);
-  assert.match(gameJs, /partnerSheetFailed/);
-  assert.match(indexHtml, /id="intro-progress-fill"/);
+test('loading intro uses four lightweight runes and no final-form partner showcase', () => {
+  assert.match(indexHtml, /class="intro-runes"/);
+  assert.equal((indexHtml.match(/class="intro-rune /g)||[]).length,4);
+  assert.doesNotMatch(indexHtml,/class="intro-hero"/);
+  assert.doesNotMatch(gameJs,/renderPartnerPreviews\(screen\)/);
+  assert.match(gameJs,/duration=3500/);
+  assert.match(gameJs,/partnerSheetReady/);
 });
 
 test('battle entry repairs the deck before hiding the lobby and shows the match countdown', () => {
