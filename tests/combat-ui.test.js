@@ -7,7 +7,7 @@ const css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 const rules=readFileSync(new URL('../src/battle-rules.js',import.meta.url),'utf8');
 
 test('battle UI has drop target, drag ghost, basic actions and evolution cinematic',()=>{
- for(const id of ['arena-drop-target','battle-drag-ghost','basic-attack-button','basic-guard-button','evolution-cinematic-image'])assert.ok(html.includes(id),id);
+ for(const id of ['arena-drop-target','battle-drag-ghost','evolution-cinematic-image'])assert.ok(html.includes(id),id);\n for(const id of ['basic-attack-button','basic-guard-button'])assert.ok(game.includes(id),id);
  assert.match(html,/data-action="settings"/);
 });
 
@@ -44,7 +44,7 @@ test('admin room is a temporary 75-form test lab and labels local-only presence'
  assert.match(game,/adminPartnerFormsHtml/);
  assert.match(game,/partner\.forms\.map/);
  assert.match(game,/startPractice\('admin'/);
- assert.match(game,/adminMode\? 'ADMIN TEST RESULT'/);
+ assert.match(game,/adminMode\?'ADMIN TEST RESULT'/);
  assert.match(game,/같은 브라우저에서 열린 ETERNIA 탭/);
 });
 
