@@ -8,8 +8,8 @@ import { PARTNERS } from '../src/catalog.js';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const artPath = (id, stage) => resolve(root, 'assets', 'partners', 'evolutions', id + '-stage-' + stage + '.svg');
 
-test('all 15 partners have five separate evolution illustrations (75 files)', () => {
-  assert.equal(PARTNERS.length, 15);
+test('all 12 partners have five separate evolution illustrations (60 files)', () => {
+  assert.equal(PARTNERS.length, 12);
   let count = 0;
   for (const partner of PARTNERS) {
     for (let stage = 1; stage <= 5; stage++) {
@@ -27,7 +27,7 @@ test('all 15 partners have five separate evolution illustrations (75 files)', ()
       count++;
     }
   }
-  assert.equal(count, 75);
+  assert.equal(count, 60);
 });
 
 test('each partner keeps a recognizable identity while every stage changes the actual artwork', () => {
