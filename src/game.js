@@ -654,6 +654,12 @@ function stepPractice(dt){
   fireFighterAttack(hero,enemyHero,'ally');fireFighterAttack(enemyHero,hero,'enemy');
  }
  p.slowTime=Math.max(0,p.slowTime-dt);p.boostTime=Math.max(0,p.boostTime-dt);
+ for(const zone of p.regenZones||[]){
+  zone.remaining-=dt;
+  if(Math.hypot(hero.x-zone.x,hero.y-zone.y)<zone.radius)hero.hp=Math.min(hero.maxHp,hero.hp+zone.perSecond*dt);
+  for(const unit of p.allyUnits)if(Math.hypot(unit.x-zone.x,unit.y-zone.y)<zone.radius)unit.hp=Math.min(unit.maxHp,unit.hp+zone.perSecond*dt);
+ }
+ p.regenZones=(p.regenZones||[]).filter(zone=>zone.remaining>0);
  if(p.time-p.lastEnemy>=7.5&&p.enemyUnits.length<5){
   p.lastEnemy=p.time;
   const enemy=getPartner(p.enemyPartnerId),stage=Math.min(5,1+Math.floor(p.time/55));
@@ -1222,6 +1228,7 @@ function drawBattleScene(w,h,time,p){
  const drawUnit=(unit,side,index)=>{
   const px=left+unit.x*arenaW,py=top+unit.y*arenaH,el=ELEMENTS.find(item=>item.id===unit.element)||ELEMENTS[0];
   ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#020b13';ctx.beginPath();ctx.ellipse(px,py+23,19,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if((unit.rootUntil||0)>p.time){ctx.save();ctx.globalAlpha=.8;ctx.strokeStyle=el.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,23,0,Math.PI*2);ctx.stroke();drawSpark(ctx,px,py-25,5,el.color);ctx.restore();}
   if(unit.attackFlash>0||unit.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,(unit.attackFlash||unit.hitFlash)*5);ctx.shadowColor=el.color;ctx.shadowBlur=18;drawSpark(ctx,px,py-8,8,el.color);ctx.restore();}
   ctx.save();ctx.translate(px,py);if(side==='enemy')ctx.scale(-1,1);
   drawCreature(unit.partnerId,unit.stage||1,0,0,.38,unit.walkPhase||time,true);ctx.restore();
@@ -1230,6 +1237,7 @@ function drawBattleScene(w,h,time,p){
  const drawHero=(fighter,side)=>{
   const px=left+fighter.x*arenaW,py=top+fighter.y*arenaH,el=ELEMENTS.find(item=>item.id===fighter.element)||ELEMENTS[0];
   ctx.save();ctx.globalAlpha=.24;ctx.fillStyle=el.color;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(px,py+25,38,10,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if((fighter.rootUntil||0)>p.time){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(px,py,49,0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(fighter.guardUntil>p.time){
    ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#e7fbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(px,py,48+Math.sin(time*9)*3,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
