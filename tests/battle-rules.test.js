@@ -4,7 +4,7 @@ import { CARDS } from '../src/catalog.js';
 import {
  BASIC_ACTION_COOLDOWN,BASIC_GUARD_SECONDS,BASIC_ATTACK_DAMAGE,
  CARD_COOLDOWN_SECONDS,getCardCooldownSeconds,cardCooldownRemaining,isCooldownReady,
- isInsideTerritory,clampToTerritory,guardDamage,reduceByArmor
+ isInsideTerritory,clampToTerritory,guardDamage,reduceByArmor,armorMultiplier
 } from '../src/battle-rules.js';
 
 test('basic abilities use a seven-second cooldown, two-second guard and five damage',()=>{
@@ -59,4 +59,10 @@ test('armor reduces skill damage while higher armor provides stronger mitigation
  assert.equal(reduceByArmor(100,0),100);
  assert.equal(reduceByArmor(100,50),83);
  assert.ok(reduceByArmor(100,100)<reduceByArmor(100,50));
+});
+
+test('continuous per-frame damage keeps fractional armor scaling',()=>{
+ const hit=.6*armorMultiplier(50);
+ assert.ok(hit>0&&hit<.6&&hit<1);
+ assert.equal(armorMultiplier(0),1);
 });
