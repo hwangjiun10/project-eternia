@@ -35,10 +35,10 @@ test('element advantage follows the specified four-element cycle', () => {
 });
 
 test('all tactical cards have unique ids, valid costs, rarity and implemented effects', () => {
-  assert.ok(CARDS.length >= 16);
+  assert.equal(CARDS.length, 21);
   assert.equal(new Set(CARDS.map(card => card.id)).size, CARDS.length);
   const rarities = new Set(['일반', '고급', '희귀', '영웅', '전설']);
-  const effects = new Set(['summon', 'damage', 'heal', 'shield', 'slowDamage', 'buff']);
+  const effects = new Set(['summon', 'damage', 'heal', 'shield', 'slowDamage', 'buff', 'dashStrike', 'rootDamage', 'regen', 'knockback']);
   for (const card of CARDS) {
     assert.ok(Number.isInteger(card.cost) && card.cost > 0, card.id);
     assert.ok(rarities.has(card.rarity), card.id);
