@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isInsideTerritory, clampToTerritory, guardDamage } from '../src/battle-rules.js';
+test('basic abilities use a seven-second cooldown, two-second guard and five damage',()=>{assert.equal(BASIC_ACTION_COOLDOWN,7);assert.equal(BASIC_GUARD_SECONDS,2);assert.equal(BASIC_ATTACK_DAMAGE,5);});
+test('strong skills have longer cooldowns than quick skills',()=>{assert.ok(getCardCooldownSeconds('earthquake')>getCardCooldownSeconds('flare'));assert.ok(getCardCooldownSeconds('lavafield')>getCardCooldownSeconds('vine'));assert.ok(getCardCooldownSeconds('storm')>getCardCooldownSeconds('shield'));assert.equal(cardCooldownRemaining(14,9),5);assert.equal(cardCooldownRemaining(8,9),0);});
+test('all card deployment points stay inside the correct team half',()=>{assert.equal(isInsideTerritory({x:.4,y:.7},'ally'),true);assert.equal(isInsideTerritory({x:.4,y:.3},'ally'),false);assert.equal(isInsideTerritory({x:.4,y:.3},'enemy'),true);assert.equal(isInsideTerritory({x:.4,y:.7},'enemy'),false);assert.deepEqual(clampToTerritory({x:2,y:.1},'ally'),{x:.96,y:.53});assert.deepEqual(clampToTerritory({x:-1,y:.9},'enemy'),{x:.04,y:.47});});
+test('two-second defense reduces incoming damage',()=>{assert.equal(guardDamage(100,true),25);assert.equal(guardDamage(100,false),100);});
