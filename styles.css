@@ -255,3 +255,152 @@ body.touch-device #battle-screen #touch-knob{
  body.touch-device #battle-screen #touch-zone{width:72px!important;height:72px!important}
  body.touch-device #battle-screen #touch-knob{left:21px!important;top:21px!important;width:30px!important;height:30px!important}
 }
+
+
+/* ETERNIA portrait-first app shell, polished intro and arena interface */
+:root{--app-ink:#080d1b;--app-gold:#f1d79f;--app-cyan:#8eeaff}
+html,body{width:100%;height:100%;min-height:100%;overscroll-behavior:none;background:var(--app-ink)}
+body{padding:0;margin:0}
+#world{z-index:0;image-rendering:auto;filter:none!important}
+#rotate-notice{display:none!important}
+@media(orientation:portrait) and (max-width:760px){#rotate-notice,#ui,#title-screen,#modal-root{filter:none!important}#ui,#title-screen,#modal-root{pointer-events:auto}}
+body.intro-open #world,body.lobby-open #world{display:none!important}
+#intro-screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;isolation:isolate;color:#f8f4e9;background:radial-gradient(ellipse at 50% 42%,#24415b 0%,#101c35 40%,#050914 78%);padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+#intro-screen.hidden{display:none}
+#intro-screen:before{content:"";position:absolute;inset:0;opacity:.23;background-image:linear-gradient(#b8e6ff12 1px,transparent 1px),linear-gradient(90deg,#b8e6ff12 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse at center,#000,transparent 78%);z-index:-1}
+.intro-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 18%,#020611bd 100%);pointer-events:none}
+.intro-kicker{position:absolute;top:13%;width:100%;text-align:center;color:#9eddec;font:800 9px system-ui;letter-spacing:.35em;text-shadow:0 0 18px #6dd9ff77}
+.intro-wordmark{position:absolute;top:17%;font:900 clamp(32px,11vw,62px) 'Nanum Myeongjo',serif;letter-spacing:.22em;text-shadow:0 0 32px #a5e8ff88,0 5px 18px #000}
+.intro-subtitle{position:absolute;top:26%;color:#d5c39e;font:700 8px system-ui;letter-spacing:.38em}
+.intro-heroes{position:absolute;inset:0;pointer-events:none}
+.intro-hero{position:absolute;left:50%;top:52%;width:clamp(118px,36vw,240px);height:clamp(130px,38vw,250px);display:grid;place-items:center;transform-origin:center;opacity:0;animation:intro-rush 5s cubic-bezier(.2,.72,.18,1) both}
+.intro-hero canvas{width:100%;height:100%;filter:drop-shadow(0 0 20px var(--element-glow)) drop-shadow(0 12px 22px #000b)}
+.intro-hero span{position:absolute;bottom:4px;color:var(--element-glow);font:900 8px system-ui;letter-spacing:.25em;text-shadow:0 0 13px var(--element-glow)}
+.intro-hero:nth-child(1){animation-delay:0s}.intro-hero:nth-child(2){animation-delay:0s}.intro-hero:nth-child(3){animation-delay:0s}.intro-hero:nth-child(4){animation-delay:0s}.intro-hero:nth-child(5){animation-delay:0s}
+@keyframes intro-rush{
+ 0%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(.18);filter:blur(7px)}
+ 9%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(1.45);filter:blur(0)}
+ 30%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(1.78)}
+ 57%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(1.3)}
+ 80%{opacity:1;transform:translate(-50%,-50%) scale(.72)}
+ 87%{opacity:.9;transform:translate(-50%,-50%) scale(.28)}
+ 92%,100%{opacity:0;transform:translate(-50%,-50%) scale(.08)}
+}
+.intro-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at center,#fff 0%,#fff9 5%,#b9efff88 17%,#fff0 58%);mix-blend-mode:screen}
+.intro-flash:after{content:"";position:absolute;left:50%;top:50%;width:20vmax;height:20vmax;transform:translate(-50%,-50%);border:2px solid #effcff;border-radius:50%;box-shadow:0 0 44px #b4edff,0 0 100px #fff}
+#intro-screen.ready .intro-flash{animation:intro-impact .75s ease-out both}
+@keyframes intro-impact{0%{opacity:1;transform:scale(.3)}45%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.8)}}
+.intro-loader{position:absolute;left:9%;right:9%;bottom:max(7%,env(safe-area-inset-bottom));display:grid;gap:11px}
+.intro-loader-copy{display:flex;justify-content:space-between;align-items:center;color:#9bbbc9;font:800 8px system-ui;letter-spacing:.18em}
+#intro-percent{color:#f6e2b8;font-size:10px}
+.intro-progress{height:5px;overflow:hidden;border-radius:99px;background:#ffffff22;box-shadow:0 0 18px #90e6ff25}
+.intro-progress i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#5acde4,#f2d59c,#fff);box-shadow:0 0 16px #a9edff;transition:width .05s linear}
+.intro-start{justify-self:center;min-width:164px;margin-top:9px;padding:12px 26px;border:1px solid #e8d6ac;border-radius:999px;background:linear-gradient(145deg,#f8e8c1,#b28d55 55%,#735235);color:#101522;font:900 12px system-ui;letter-spacing:.28em;box-shadow:0 8px 32px #d9b36a44,inset 0 1px #fff;opacity:0;pointer-events:none;transform:translateY(9px);transition:opacity .45s,transform .45s}
+#intro-screen.ready .intro-start{opacity:1;pointer-events:auto;transform:translateY(0)}
+#intro-screen.leaving{animation:intro-exit .5s ease-in both}
+@keyframes intro-exit{to{opacity:0;transform:scale(1.04);filter:blur(5px)}}
+#title-screen{z-index:8;background:radial-gradient(ellipse at 50% 30%,#233f55 0%,#0c1a2b 52%,#060b17 100%);overflow:hidden;filter:none!important}
+.lobby-shell{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(8px,1.4vh,14px);padding:calc(env(safe-area-inset-top) + 12px) 13px calc(env(safe-area-inset-bottom) + 12px);overflow-y:auto;pointer-events:auto}
+.lobby-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+.lobby-brand{gap:8px}.lobby-sigil{width:34px;height:34px;font-size:20px}.lobby-brand b{font-size:17px;letter-spacing:.16em}.lobby-brand small{font-size:6px;letter-spacing:.16em}
+.lobby-right{gap:3px}.lobby-status{font-size:7px;padding:5px 8px;letter-spacing:.1em}.lobby-status i{width:6px;height:6px}
+.lobby-wallet{gap:6px;font-size:8px;white-space:nowrap}
+.lobby-quick-menu{display:flex;overflow-x:auto;justify-content:space-between;gap:5px;padding:3px 0 5px;scrollbar-width:none}
+.lobby-quick-menu::-webkit-scrollbar{display:none}
+.lobby-quick-menu button{flex:1;white-space:nowrap;padding:8px 4px;font-size:9px;border-radius:11px;background:linear-gradient(145deg,#27445b,#0a1b2d);border-color:#8ac8df66;box-shadow:0 4px 12px #0005,inset 0 1px #ffffff1f}
+.lobby-headline{position:relative;top:auto;left:auto;right:auto;text-align:center;padding:3px 4px 0}
+.lobby-eyebrow{font-size:8px;letter-spacing:.28em}.lobby-headline h1{font-size:clamp(23px,7vw,32px);margin:5px 0;line-height:1.16}
+.lobby-headline p{font-size:9px;margin:5px 0 0;color:#c0d0dc}
+.lobby-showcase{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;min-height:clamp(145px,23vh,205px);max-height:205px;padding:7px 18px;border:1px solid #b5e8f044;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#183c51dd,#0b192bdc 60%,#091322);box-shadow:0 15px 32px #0007,inset 0 1px #ffffff2c,inset 0 -18px 36px #020a1688}
+.lobby-showcase:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#ffffff16,transparent 30%,transparent 65%,#8de7ff0c);pointer-events:none}
+.lobby-showcase-glow{position:absolute;left:8%;top:8%;width:55%;height:90%;border-radius:50%;background:radial-gradient(circle,var(--active-element,#66cfff33),transparent 68%);filter:blur(15px)}
+.lobby-main-partner{position:relative;z-index:1;width:100%;height:clamp(130px,21vh,190px);filter:drop-shadow(0 0 15px #8deaff77) drop-shadow(0 8px 10px #0008)}
+.lobby-partner-caption{position:relative;z-index:1;display:grid;gap:5px;justify-items:end;text-align:right}
+.lobby-partner-caption small{font:800 7px system-ui;letter-spacing:.2em;color:#a8cfde}
+.lobby-partner-caption b{font:900 21px 'Nanum Myeongjo',serif;color:#f8e8c9;text-shadow:0 0 18px #f1d69a55}
+.lobby-partner-caption span{font-size:8px;color:#b9d2df}
+.lobby-showcase-rune{position:absolute;left:27%;bottom:-23px;font-size:100px;color:#d6f8ff10;pointer-events:none}
+.lobby-bottom{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:0}
+.lobby-picker{width:100%;min-width:0}
+.lobby-section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#c4dcea;font:800 8px system-ui;letter-spacing:.16em}
+.lobby-section-title small{font:600 8px 'Gowun Dodum',sans-serif;letter-spacing:0;color:#93abba}
+.starter-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;max-width:none}
+.starter{min-width:0;min-height:84px;padding:5px 2px;border:1px solid #a8d8e255;border-radius:12px;background:linear-gradient(155deg,#26435b,#0b192b 80%);box-shadow:0 6px 14px #0005,inset 0 1px #ffffff25;color:#f6f0df}
+.starter.selected{border-color:var(--el);box-shadow:0 0 15px color-mix(in srgb,var(--el),transparent 50%),inset 0 0 13px #ffffff15}
+.starter-preview{display:block;width:100%;height:49px}
+.starter b{font-size:8px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.starter small{font-size:7px}
+.lobby-actions{width:100%;min-width:0;display:grid;gap:6px}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode-card{position:relative;min-height:104px;border:1px solid #b8dff077;border-radius:16px;padding:10px 8px;display:grid;justify-items:center;align-content:center;gap:5px;color:#f4f7ef;background:linear-gradient(145deg,#28546b,#10283b 58%,#091624);box-shadow:0 9px 22px #0007,inset 0 1px #ffffff33,inset 0 -10px 22px #020a1766;cursor:pointer;transition:transform .18s,filter .18s}
+.mode-card:before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:linear-gradient(90deg,transparent,#fff9,transparent)}
+.mode-card:active{transform:translateY(2px) scale(.985);filter:brightness(1.2)}
+.mode-card .mode-symbol{font-size:23px;color:#f3d79e;text-shadow:0 0 18px #f3d79e99}
+.mode-card b{font:900 14px 'Nanum Myeongjo',serif;letter-spacing:.06em}
+.mode-card small{font-size:8px;color:#b7ceda}
+.mode-card em{font:800 8px system-ui;font-style:normal;color:#f5dfb4;letter-spacing:.08em}
+.online-mode{background:linear-gradient(145deg,#34385f,#171d3d 60%,#0b1025);border-color:#b9a8ed66}
+.online-mode .mode-symbol{color:#c3b1ff}
+.lobby-save-note{text-align:center;color:#89a6b7;font-size:7px;line-height:1.5}
+#battle-screen{inset:0;z-index:9}
+.battle-topline{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 7px);height:auto;min-height:78px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;gap:6px 9px;padding:8px 10px;border:1px solid #bde8f266;border-radius:17px;background:linear-gradient(145deg,#1b3850f2,#091827f2);box-shadow:0 10px 28px #0008,inset 0 1px #ffffff2a;pointer-events:auto}
+.battle-title-lockup{grid-column:1;grid-row:1;min-width:0}.battle-title-lockup b{font:900 11px 'Nanum Myeongjo',serif;letter-spacing:.16em;color:#f9e5bd}.battle-title-lockup small{display:block;font:800 7px system-ui;color:#9ec7d7;letter-spacing:.13em;margin-top:2px}
+.battle-exit{grid-column:2;grid-row:1;padding:6px 10px;font-size:8px}
+.battle-core-group{grid-column:1/3;grid-row:2;width:100%;max-width:none;display:grid;grid-template-columns:1fr 54px 1fr;gap:8px;align-items:center}
+.battle-core{width:auto;min-width:0}.battle-core-head{font-size:8px}.battle-core-head b{font-size:10px}.battle-core .progress{height:5px;margin-top:3px}
+.battle-clock{min-width:54px;border:1px solid #ecd6a777;border-radius:9px;padding:5px 2px;background:linear-gradient(145deg,#624d3a,#1b2434);font-size:12px;color:#fff0c9;box-shadow:inset 0 1px #fff5,0 4px 10px #0007}
+.battle-logline{top:calc(env(safe-area-inset-top) + 94px);max-width:82%;font-size:7px;padding:5px 9px}
+.battle-placement{left:6px;bottom:110px;width:90px}
+.battle-lane-label{font-size:7px}
+.battle-bottom-panel{left:99px;right:7px;bottom:calc(env(safe-area-inset-bottom) + 8px);height:112px;min-height:0;grid-template-columns:minmax(0,1fr);gap:0;pointer-events:auto}
+.battle-card-hand{height:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.arena-card{padding:6px 4px 5px;border-radius:10px;min-height:0}
+.arena-card .card-cost{right:3px;top:4px;min-width:16px;height:16px;font-size:8px}
+.arena-card .card-type{font-size:6px;line-height:1.2;max-width:80%;overflow:hidden}
+.arena-card strong{font-size:8px;margin:6px 0 3px;line-height:1.25;word-break:keep-all}
+.arena-card small{font-size:6px;line-height:1.25;word-break:keep-all}
+.battle-energy-panel{position:absolute;right:0;top:-25px;width:110px;height:21px;min-height:0;display:flex;flex-direction:row;justify-content:center;gap:5px;padding:2px 6px;border-radius:8px;background:linear-gradient(140deg,#514078,#171a36);box-shadow:0 4px 12px #0008}
+.battle-energy-value{font-size:12px}.battle-energy-value small{font-size:6px}.battle-energy-track{width:46%;height:5px}.battle-next-card{display:none}
+#touch-zone{left:9px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:80px;height:80px;border:1px solid #c4efffaa;background:radial-gradient(circle,#2b6079 0 34%,#07182bdF 73%);box-shadow:0 0 22px #72d9ff55,inset 0 0 20px #ffffff21;backdrop-filter:none}
+#touch-zone:before{inset:7px}
+#touch-knob{left:23px;top:23px;width:34px;height:34px;border:1px solid #fff;background:radial-gradient(circle at 30% 25%,#fff,#8edfff 54%,#397cae);box-shadow:0 0 18px #78ddff,inset 0 0 12px #fff}
+#battle-result{z-index:12}
+#toast{top:calc(env(safe-area-inset-top) + 120px);font-size:10px}
+.modal{width:min(560px,94vw);max-height:84dvh}
+.online-portal{display:grid;gap:12px;text-align:center}
+.online-portal-emblem{width:64px;height:64px;display:grid;place-items:center;margin:0 auto;border:1px solid #b9a8ed;border-radius:50%;font-size:34px;color:#d7c9ff;background:radial-gradient(circle,#8d7bd455,transparent);box-shadow:0 0 28px #a897ff44}
+.online-state{display:grid;gap:5px;justify-items:center;color:#ffcfb6;font-size:10px}
+.online-state i{width:8px;height:8px;border-radius:50%;background:#ff987c;box-shadow:0 0 12px #ff987c}
+.online-state span{color:#9fb8c8;font-size:8px}
+.evo-row{grid-template-columns:repeat(5,minmax(82px,1fr));overflow-x:auto;gap:7px}
+.evo-step{min-width:82px;text-align:center}
+.evo-preview{width:100%;height:66px;display:block}
+@media(max-width:390px){
+ .lobby-shell{padding-left:9px;padding-right:9px;gap:7px}
+ .lobby-brand small{font-size:5px}
+ .lobby-status{display:none}
+ .lobby-headline h1{font-size:24px}
+ .lobby-showcase{min-height:135px}
+ .starter{min-height:78px}
+ .starter-preview{height:43px}
+ .mode-card{min-height:96px}
+ .battle-bottom-panel{left:94px;right:5px;height:106px}
+ #touch-zone{width:76px;height:76px;left:7px}
+ #touch-knob{left:22px;top:22px;width:32px;height:32px}
+ .arena-card strong{font-size:7px}
+ .battle-core-group{gap:5px}
+}
+@media(max-height:690px){
+ .lobby-shell{gap:6px;padding-top:8px;padding-bottom:8px}
+ .lobby-headline h1{font-size:22px}
+ .lobby-showcase{min-height:112px;max-height:125px}
+ .lobby-main-partner{height:110px}
+ .starter{min-height:68px}
+ .starter-preview{height:34px}
+ .mode-card{min-height:82px}
+ .battle-bottom-panel{height:96px}
+}
+@media(prefers-reduced-motion:reduce){
+ .intro-hero{animation:none;opacity:1;transform:translate(-50%,-50%) scale(.45)}
+ .intro-flash{display:none}
+}
