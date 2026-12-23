@@ -31,7 +31,7 @@ test('cards are selected and dragged to the two team territories', () => {
 test('controlled partner and CPU partner have separate movement and projectile attacks', () => {
   assert.match(game, /hero:createBattleFighter/);
   assert.match(game, /enemyHero:createBattleFighter/);
-  assert.match(game, /hero\.x\+=joy\.x/);
+  assert.match(game, /hero\.x\+=joy\.x/);\n  assert.match(game, /hero\.y\+=joy\.y/);\n  assert.match(game, /const all=\[\.\.\.p\.allyUnits,\.\.\.p\.enemyUnits\]/);\n  assert.match(game, /applyBasicHit\(target,bolt\.damage,bolt\.element\)/);
   assert.match(game, /enemyTargetX/);
   assert.match(game, /launchBattleProjectile/);
   assert.match(game, /drawEvolutionSilhouette/);
