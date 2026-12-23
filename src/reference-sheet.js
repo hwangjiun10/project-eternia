@@ -1,19 +1,28 @@
-// Four-element reference sheet (1536 x 838). Five stages per row.
+// Reference sheet: 1536 x 768. Rows exclude the printed captions.
 const rows={
- ashcat:[0,38,742,178],emberbird:[0,180,742,295],magma:[0,300,742,420],
- droplet:[780,38,1536,178],coralserpent:[780,180,1536,295],mistjelly:[780,300,1536,420],
- mossdeer:[0,465,742,590],flowerowl:[0,592,742,707],mushroom:[0,710,742,838],
- rockboar:[780,460,1536,590],claygolem:[780,592,1536,707],crystalfox:[780,710,1536,838]
+ ashcat:[0,40,710,143],emberbird:[0,168,710,259],magma:[0,279,710,361],
+ droplet:[730,38,1536,143],coralserpent:[730,166,1536,258],mistjelly:[730,279,1536,361],
+ mossdeer:[0,426,710,531],flowerowl:[0,550,710,638],mushroom:[0,665,710,741],
+ rockboar:[730,425,1536,531],claygolem:[730,548,1536,639],crystalfox:[730,665,1536,741]
 };
-const edges={left:[0,145,247,395,552,742],right:[780,922,1045,1190,1365,1536]};
-export function sheetRect(id,stage,width=1536,height=838){
- const row=rows[id];if(!row||stage<1||stage>5)return null;
+const edges={left:[0,125,240,395,540,710],right:[730,850,970,1100,1240,1536]};
+export function sheetRect(id,stage,width=1536,height=768){
+ const row=rows[id];if(!row||!Number.isInteger(stage)||stage<1||stage>5)return null;
  const [left,top,right,bottom]=row,e=left===0?edges.left:edges.right;
- const sx=width/1536,sy=height/838;
- return {x:(e[stage-1]+3)*sx,y:(top+2)*sy,w:(e[stage]-e[stage-1]-6)*sx,h:(bottom-top-25)*sy};
+ const sx=width/1536,sy=height/768;
+ return {x:(e[stage-1]+2)*sx,y:top*sy,w:(e[stage]-e[stage-1]-4)*sx,h:(bottom-top)*sy};
 }
 export function extractPartner(sheet,id,stage){
  const r=sheetRect(id,stage,sheet.naturalWidth,sheet.naturalHeight);if(!r)return null;
  const out=document.createElement('canvas');out.width=Math.round(r.w);out.height=Math.round(r.h);
- out.getContext('2d').drawImage(sheet,r.x,r.y,r.w,r.h,0,0,out.width,out.height);return out;
+ const c=out.getContext('2d',{willReadFrequently:true});c.drawImage(sheet,r.x,r.y,r.w,r.h,0,0,out.width,out.height);
+ // Remove only the light background connected to the border, preserving white details inside.
+ const im=c.getImageData(0,0,out.width,out.height),d=im.data,w=out.width,h=out.height;
+ const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;
+ function add(i){if(i<0||i>=w*h||seen[i])return;seen[i]=1;const k=i*4;
+  if(d[k]<225||d[k+1]<225||d[k+2]<225)return;q[tail++]=i;d[k+3]=0;}
+ for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+ for(let y=0;y<h;y++){add(y*w);add(y*w+w-1);}
+ while(head<tail){const i=q[head++],x=i%w;if(x>0)add(i-1);if(x<w-1)add(i+1);add(i-w);add(i+w);}
+ c.putImageData(im,0,0);return out;
 }
