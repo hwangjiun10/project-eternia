@@ -664,15 +664,17 @@ function stepPractice(dt){
   }else{
    const targetX=target?target.unit.x:unit.x;
    unit.x+=Math.sign(targetX-unit.x)*Math.min(Math.abs(targetX-unit.x),unit.speed*dt*.55);
-   if(!target)unit.y+=dir*unit.speed*dt;
-   else unit.y+=dir*unit.speed*dt*.35;
+   const slowFactor=unit.side==='enemy'&&p.slowTime>0?.48:1;
+   const boostFactor=unit.side==='ally'&&p.boostTime>0?1.25:1;
+   if(!target)unit.y+=dir*unit.speed*dt*slowFactor*boostFactor;
+   else unit.y+=dir*unit.speed*dt*.35*slowFactor*boostFactor;
   }
   unit.x=Math.min(.95,Math.max(.05,unit.x));unit.y=Math.min(.97,Math.max(.03,unit.y));
  }
  p.allyUnits=p.allyUnits.filter(unit=>unit.hp>0&&unit.y>.02);
  p.enemyUnits=p.enemyUnits.filter(unit=>unit.hp>0&&unit.y<.98);
  for(const unit of p.allyUnits.filter(unit=>unit.y<=.045)){p.enemyHp=Math.max(0,p.enemyHp-unit.baseDamage);unit.hp=0;addCombatEffect('impact',unit.x,.05,unit.element,.16,.6);}
- for(const unit of p.enemyUnits.filter(unit=>unit.y>=.955)){p.playerHp=Math.max(0,p.playerHp-unit.baseDamage);unit.hp=0;addCombatEffect('impact',unit.x,.95,unit.element,.16,.6);}
+ for(const unit of p.enemyUnits.filter(unit=>unit.y>=.955)){const blocked=Math.min(p.shield,unit.baseDamage);p.shield-=blocked;p.playerHp=Math.max(0,p.playerHp-(unit.baseDamage-blocked));unit.hp=0;addCombatEffect('impact',unit.x,.95,unit.element,.16,.6);}
  p.allyUnits=p.allyUnits.filter(unit=>unit.hp>0);p.enemyUnits=p.enemyUnits.filter(unit=>unit.hp>0);
  // Projectiles keep their original aim point so moving within your half can dodge them.
  for(const bolt of p.projectiles){
