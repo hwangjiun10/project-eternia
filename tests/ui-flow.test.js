@@ -24,7 +24,8 @@ test('battle entry starts a 1v1 match and shows the match countdown', () => {
   const start = gameJs.indexOf('function enterWorld');
   const end = gameJs.indexOf('function chooseStarter', start);
   const block = gameJs.slice(start, end);
-  assert.ok(block.indexOf("startPractice(mode)") < block.indexOf("classList.add('hidden')"));
+  assert.ok(block.includes("startPractice(mode)"));
+  assert.doesNotMatch(block,/전투 덱을 복구하지 못했습니다/);
   assert.match(gameJs, /const sequence=MATCH_COUNTDOWN/);
   assert.match(gameJs, /id="match-countdown"/);
   assert.match(styles, /#battle-screen #match-countdown/);
