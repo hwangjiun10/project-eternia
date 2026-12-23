@@ -381,7 +381,7 @@ function renderPractice(){
  const ui=$('#battle-ui-content');
  $('#battle-screen').classList.remove('hidden');
  $('#ui').classList.add('in-battle');
- ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>CPU 대전 · LOCAL AI</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">00:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 상단 또는 하단 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱으로 공격로와 배치 위치 조절</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-result-shade hidden" id="battle-result"></div>';
+ ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>CPU 대전 · LOCAL AI</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">00:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 좌측 또는 우측 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱 좌우: 공격로 · 위아래: 배치 깊이</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-result-shade hidden" id="battle-result"></div>';
  renderBattleHand();updatePracticeHud();
 }
 function updatePracticeHud(){
@@ -395,7 +395,7 @@ function updatePracticeHud(){
  set('#energy-label',p.energy.toFixed(1));
  bar('#p-bar',p.playerHp,1000);bar('#e-bar',p.enemyHp,1000);bar('#energy-bar',p.energy,10);
  const laneLabel=$('#lane-label');
- if(laneLabel)laneLabel.textContent=(p.selectedLane===0?'상단':'하단')+' 공격로 · 배치 위치 '+Math.round((.08+p.deployOffset)*100)+'%';
+ if(laneLabel)laneLabel.textContent=(p.selectedLane===0?'좌측':'우측')+' 공격로 · 배치 위치 '+Math.round((.08+p.deployOffset)*100)+'%';
  document.querySelectorAll('[data-action="select-lane"]').forEach(node=>node.classList.toggle('selected',Number(node.dataset.lane)===p.selectedLane));
  if($('#card-hand'))$('#card-hand').querySelectorAll('.arena-card').forEach(node=>{
   const card=CARDS.find(item=>item.id===node.dataset.id);if(card)node.disabled=p.energy<card.cost;
@@ -464,7 +464,7 @@ function useCard(id){
    element:card.element,lane:p.selectedLane,x:.08+p.deployOffset,hp,maxHp:hp,dps,
    speed:.085+stats.속도*.00035,baseDamage:card.power,walkPhase:Math.random()*6,attackFlash:0
   });
-  message=name+' · '+(p.selectedLane===0?'상단':'하단')+' 공격로에 소환';
+  message=name+' · '+(p.selectedLane===0?'좌측':'우측')+' 공격로에 소환';
  }else if(card.effect==='damage'){
   const damage=Math.round(card.power*multiplier);p.enemyHp=Math.max(0,p.enemyHp-damage);message=card.name+' · 거점 피해 '+damage;
  }else if(card.effect==='heal'){
@@ -869,10 +869,10 @@ window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase();
  if(!practice||!practice.active)return;
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();
- if(key==='arrowup'||key==='w'){practice.selectedLane=0;updatePracticeHud();}
- else if(key==='arrowdown'||key==='s'){practice.selectedLane=1;updatePracticeHud();}
- else if(key==='arrowleft'){practice.deployOffset=Math.max(0,practice.deployOffset-.025);updatePracticeHud();}
- else if(key==='arrowright'){practice.deployOffset=Math.min(.22,practice.deployOffset+.025);updatePracticeHud();}
+ if(key==='arrowleft'||key==='a'){practice.selectedLane=0;updatePracticeHud();}
+ else if(key==='arrowright'||key==='d'){practice.selectedLane=1;updatePracticeHud();}
+ else if(key==='arrowup'||key==='w'){practice.deployOffset=Math.min(.22,practice.deployOffset+.025);updatePracticeHud();}
+ else if(key==='arrowdown'||key==='s'){practice.deployOffset=Math.max(0,practice.deployOffset-.025);updatePracticeHud();}
  else if(['1','2','3','4'].includes(key)){const card=practice.hand[Number(key)-1];if(card)useCard(card);}
  else if(key==='escape')returnToLobby();
 });
@@ -886,8 +886,8 @@ function moveJoy(e){
  if(mag>1){x/=mag;y/=mag;}
  joy.x=x;joy.y=y;touchKnob.style.transform='translate('+x*25+'px,'+y*25+'px)';
  if(practice&&practice.active){
-  if(y<-.2)practice.selectedLane=0;else if(y>.2)practice.selectedLane=1;
-  practice.deployOffset=Math.max(0,Math.min(.22,(x+1)*.11));
+  if(x<-.2)practice.selectedLane=0;else if(x>.2)practice.selectedLane=1;
+  practice.deployOffset=Math.max(0,Math.min(.22,(-y+1)*.11));
   updatePracticeHud();
  }
 }
