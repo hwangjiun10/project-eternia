@@ -1,4 +1,4 @@
-import { ELEMENTS, REGIONS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
+import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -87,7 +87,6 @@ function getProgress(id=state.active){
  return state.progress[id];
 }
 function getElement(id=state.active){return ELEMENTS.find(e=>e.id===getPartner(id).element)||ELEMENTS[0];}
-function getRegion(){return REGIONS.find(r=>r.id===state.region)||REGIONS[0];}
 function getStoneKey(element){return element+'stone';}
 function getStats(id=state.active){
  const p=getPartner(id),pr=getProgress(id),base={공격:50,방어:45,체력:100,속도:50};
@@ -146,6 +145,7 @@ function setupTitle(){
 }
 function enterWorld(){
  $('#title-screen').classList.add('hidden');
+ modalRoot.classList.add('hidden');
  $('#ui').classList.remove('lobby-mode');
  $('#ui').classList.add('in-battle');
  save();updateHud();startPractice();
@@ -154,7 +154,6 @@ function chooseStarter(id){
  const allowed=state.started?state.owned:STARTERS;
  if(!allowed.includes(id))return;
  state.active=id;
- if(!state.started)state.region=getElement(id).region;
  document.querySelectorAll('.starter').forEach(node=>{
   const selected=node.dataset.starter===id;
   node.classList.toggle('selected',selected);
@@ -166,7 +165,7 @@ function startAdventure(){
  const id=state.active;
  if(state.started&&state.owned.includes(id)){enterWorld();return;}
  if(!STARTERS.includes(id))return;
- state.started=true;state.active=id;state.owned=[id];state.region=getElement(id).region;
+ state.started=true;state.active=id;state.owned=[id];
  state.progress[id]={stage:1,level:1,xp:0,bond:0,defeats:0};
  save();enterWorld();
  toast(getPartner(id).forms[0]+'와 첫 아레나 전투를 시작합니다.');
@@ -213,7 +212,7 @@ function openCodexDetail(id){
  const p=getPartner(id),owned=state.owned.includes(id),pr=owned?getProgress(id):{stage:0,level:0,xp:0,bond:0},el=getElement(id);
  const stageRows=p.forms.map((name,i)=>'<div class="evo-step '+(owned&&i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+name+'</div><div class="muted" style="margin-top:6px">'+p.looks[i]+'</div></div>').join('');
  openModal('BESTIARY ENTRY · '+el.name,p.species,el.name+' 속성 · '+p.rarity+' · '+p.role,
- '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+(owned?pr.stage:1)+'" width="400" height="280"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 지역을 탐험해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
+ '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+(owned?pr.stage:1)+'" width="400" height="280"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 파트너 카드를 획득해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
 }
 function openEvolution(){
  const id=state.active,p=getPartner(),pr=getProgress(),el=getElement(),next=pr.stage+1;
@@ -224,7 +223,7 @@ function openEvolution(){
  const ok=pr.level>=levelReq&&have>=stoneReq;
  const stepCards=p.forms.map((n,i)=>'<div class="evo-step '+(i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+n+'</div></div>').join('');
  openModal('EVOLUTION ALTAR','진화의 제단',p.species+' · '+p.forms[pr.stage-1]+'에서 '+p.forms[next-1]+'로 성장합니다.',
- '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[next-1]+'</h3><div class="notice">'+p.looks[next-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>필드 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 해당 지역 몬스터와 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
+ '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[next-1]+'</h3><div class="notice">'+p.looks[next-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>아레나 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 전투 보상과 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
 }
 function evolveNow(){
  const p=getPartner(),pr=getProgress(),next=pr.stage+1,levelReq=[0,5,12,22,35][next-1],need=[0,1,2,3,5][next-1],key=getStoneKey(p.element);
@@ -235,7 +234,7 @@ function evolveNow(){
 
 function openItems(){
  const rows=ITEMS.map(item=>'<div class="list-row"><div class="inline-row"><span style="font-size:20px;color:#e9d39e">'+item.icon+'</span><div><b>'+item.name+'</b><div class="muted">'+item.desc+'</div></div></div><strong>× '+(state.items[item.id]||0)+'</strong></div>').join('');
- openModal('INVENTORY','아이템 보관함','탐험과 전투, 임무에서 얻은 육성 재료입니다.','<div class="inline-row" style="justify-content:space-between;margin-bottom:8px"><span class="muted">보유 아이템</span><button class="btn ghost" data-action="summon">재료 소환</button></div>'+rows+'<div class="notice">경험치 결정은 현재 대표 파트너에게 사용됩니다. 성장석은 진화 단계에 따라 필요한 수량이 달라집니다.</div><div class="inline-row"><button class="btn" data-action="use-exp">경험치 결정 사용</button><button class="btn ghost" data-action="use-bond">친밀도 열매 사용</button></div>');
+ openModal('INVENTORY','아이템 보관함','전투와 소환에서 얻은 파트너 육성 재료입니다.','<div class="inline-row" style="justify-content:space-between;margin-bottom:8px"><span class="muted">보유 아이템</span><button class="btn ghost" data-action="summon">재료 소환</button></div>'+rows+'<div class="notice">경험치 결정은 현재 대표 파트너에게 사용됩니다. 성장석은 진화 단계에 따라 필요한 수량이 달라집니다.</div><div class="inline-row"><button class="btn" data-action="use-exp">경험치 결정 사용</button><button class="btn ghost" data-action="use-bond">친밀도 열매 사용</button></div>');
 }
 function useExp(id=state.active){
  if((state.items.exp||0)<1){toast('경험치 결정이 부족합니다.');return;}
@@ -285,7 +284,7 @@ function openSummon(kind){
 }
 function pullGacha(kind,count){
  const cost=count===10?270:30;
- if(state.player.gems<cost){toast('보석이 부족합니다. 탐험과 임무에서 획득할 수 있습니다.');return;}
+ if(state.player.gems<cost){toast('보석이 부족합니다. 전투 승리와 중복 카드 보상으로 모을 수 있습니다.');return;}
  state.player.gems-=cost;
  const results=[];
  const rarities=['일반','고급','희귀','영웅','전설'],weights=[50,30,15,4,1];
@@ -311,28 +310,21 @@ function pullGacha(kind,count){
  if(result){result.style.display='block';result.innerHTML='<b>획득 결과</b><p>'+results.map(safeText).join('<br>')+'</p>';}
  toast(count+'회 소환 완료');
 }
-const REGION_MONSTERS={
- ember:['잿불 정찰자','용암 딱정벌레','화산 새끼수호자'],
- aqua:['산호 유영체','심해 물방울','안개 해파리'],
- verdant:['포자 토끼','덩굴 수호자','이끼 벌레'],
- storm:['전류 박쥐','폭풍 정찰자','자기장 구체'],
- terra:['수정 두더지','암석 멧돼지','점토 파수꾼']
-};
-function openFriends(){
+function openFriends()function openFriends(){
  openModal('SOCIAL GUILD','친구와 함께','계정·친구·초대 코드는 서버 인증과 실시간 동기화가 연결된 뒤 사용할 수 있습니다.',
- '<div class="hero-art" style="min-height:140px;--glow:#8bcfff44"><span class="big-symbol">♙</span></div><div class="notice"><b>온라인 기능 상태: 서버 연결 전</b><br>현재 버전은 브라우저 로컬 저장 기반입니다. 회원 가입, 친구 검색, 방 코드, 협동 탐험, 실시간 PvP를 완료했다고 표시하지 않습니다. 이 기능을 열려면 인증·데이터베이스·실시간 통신 서버와 서버 측 전투 검증이 추가되어야 합니다.</div><div class="list-row"><span>로컬 플레이 기록</span><strong>사용 가능</strong></div><div class="list-row"><span>친구 검색 / 초대</span><strong>서버 필요</strong></div><div class="list-row"><span>실시간 PvP</span><strong>서버 필요</strong></div><button class="btn" data-action="battle">연습 전투 해보기</button>');
+ '<div class="hero-art" style="min-height:140px;--glow:#8bcfff44"><span class="big-symbol">♙</span></div><div class="notice"><b>온라인 기능 상태: 서버 연결 전</b><br>현재 버전은 브라우저 로컬 저장 기반입니다. 회원 가입, 친구 검색, 방 코드, 협동 전투, 실시간 PvP를 완료했다고 표시하지 않습니다. 이 기능을 열려면 인증·데이터베이스·실시간 통신 서버와 서버 측 전투 검증이 추가되어야 합니다.</div><div class="list-row"><span>로컬 플레이 기록</span><strong>사용 가능</strong></div><div class="list-row"><span>친구 검색 / 초대</span><strong>서버 필요</strong></div><div class="list-row"><span>실시간 PvP</span><strong>서버 필요</strong></div><button class="btn" data-action="battle">연습 전투 해보기</button>');
 }
 function openProfile(){
  openModal('TRAVELER PROFILE','모험가 정보','이 기기에 저장되는 로컬 프로필입니다.',
  '<div class="detail-layout"><div class="hero-art"><span class="big-symbol">✦</span></div><div><div class="list-row"><span>닉네임</span><strong>'+safeText(state.player.nickname)+'</strong></div><label class="muted" for="nickname-input">닉네임 변경</label><input id="nickname-input" maxlength="12" value="'+safeText(state.player.nickname)+'" style="display:block;width:100%;padding:10px;margin:8px 0;background:#ffffff0a;color:white;border:1px solid #ffffff33;border-radius:9px"><button class="btn" data-action="save-nickname">변경 저장</button><div class="list-row"><span>플레이어 레벨</span><strong>'+state.player.level+'</strong></div><div class="list-row"><span>승리 횟수</span><strong>'+state.player.wins+'</strong></div><div class="list-row"><span>보유 파트너</span><strong>'+state.owned.length+' / 15</strong></div></div></div>');
 }
 function openSettings(){
- openModal('SYSTEM SETTINGS','설정','현재 프로토타입의 화면 방향·저장 방식·조작 방법입니다.',
- '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>WASD / 방향키 / Space</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱 / 상호작용</strong></div><div class="list-row"><span>그래픽</span><strong>2D 캔버스 · 패럴랙스 배경</strong></div><div class="notice">브라우저가 허용하지 않으면 화면 방향을 강제로 고정할 수 없습니다. 세로 화면에서는 기기를 가로로 돌려 주세요.</div>');
+ openModal('SYSTEM SETTINGS','설정','전투 중심 프로토타입의 화면 방향·저장 방식·조작 방법입니다.',
+ '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>1~4 카드 사용 · W/S 공격로 선택</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱으로 공격로·배치 위치 선택</strong></div><div class="list-row"><span>그래픽</span><strong>2D 캐릭터 그림 · 두 공격로 실시간 아레나</strong></div><div class="notice">브라우저가 허용하지 않으면 화면 방향을 강제로 고정할 수 없습니다. 세로 화면에서는 기기를 가로로 돌려 주세요.</div>');
 }
 let practice=null,practiceTimer=0;
 function stopPractice(){if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}if(practice&&practice.active)practice.active=false;}
-function openBattle(){startPractice();}
+function openBattle(){modalRoot.classList.add('hidden');startPractice();}
 function startPractice(){
  if(practice&&practice.active)return;
  if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
@@ -698,42 +690,55 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
  ctx.restore();
 }
 function drawLobbyScene(w,h,time){
- const bg=ctx.createLinearGradient(0,0,w,h);
- bg.addColorStop(0,'#102949');bg.addColorStop(.46,'#07182e');bg.addColorStop(1,'#040d1d');
+ const co=getElement().color;
+ const bg=ctx.createLinearGradient(0,0,0,h);
+ bg.addColorStop(0,'#071525');bg.addColorStop(.52,'#0c2635');bg.addColorStop(1,'#050f1e');
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- const cx=w*.5,cy=h*.545,element=getElement(),co=element.color;
- const haze=ctx.createRadialGradient(cx,cy,8,cx,cy,Math.max(w,h)*.58);
- haze.addColorStop(0,co+'28');haze.addColorStop(.45,'#286b9140');haze.addColorStop(1,'#020a1900');
- ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
- const orbitData=[[w*.31,h*.19,-.18,'#74ddff88'],[w*.38,h*.25,.23,'#a79cff77'],[w*.26,h*.15,.72,'#e7c78766']];
- orbitData.forEach((o,i)=>{
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(o[2]+Math.sin(time*.08+i)*.025);
-  ctx.strokeStyle=o[3];ctx.lineWidth=i===1?1.2:1.6;ctx.shadowColor=o[3];ctx.shadowBlur=9;
-  ctx.beginPath();ctx.ellipse(0,0,o[0],o[1],0,0,Math.PI*2);ctx.stroke();ctx.restore();
- });
- for(let i=0;i<54;i++){
-  const x=(i*197+Math.sin(time*.13+i)*22)%w,y=(i*113+Math.cos(time*.17+i*1.7)*18)%(h*.78);
-  ctx.globalAlpha=.22+(.5+.5*Math.sin(time*1.5+i))*.46;
-  drawSpark(ctx,x,y,1.2+(i%4)*.55,i%4===0?'#fff0bf':i%3===0?'#9beaff':'#c7d9ff');
+ const cx=w*.5,cy=h*.555;
+ const aura=ctx.createRadialGradient(cx,cy-20,8,cx,cy,Math.max(w,h)*.55);
+ aura.addColorStop(0,co+'38');aura.addColorStop(.4,'#28647a26');aura.addColorStop(1,'#02091400');
+ ctx.fillStyle=aura;ctx.fillRect(0,0,w,h);
+ // An ancient battle gate frames the partner; no orbital planets or science-arena rings.
+ ctx.save();ctx.globalAlpha=.72;
+ const tower=(x,scale,flip)=>{
+  ctx.save();ctx.translate(x,h*.49);ctx.scale(scale*(flip?-1:1),scale);
+  roundedRect(ctx,-34,-160,68,240,9,'#091522','#52778a',2);
+  poly(ctx,[[-48,-145],[-34,-188],[-12,-164],[0,-205],[14,-164],[34,-188],[48,-145]],'#12283a','#91c4d2',2);
+  for(let k=0;k<3;k++)roundedRect(ctx,-23,-122+k*63,46,37,5,'#10273a','#36576b',1);
+  ctx.strokeStyle=co;ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-170);ctx.lineTo(0,45);ctx.stroke();
+  ctx.restore();
+ };
+ tower(w*.12,.85,false);tower(w*.88,.85,true);
+ ctx.restore();
+ ctx.save();ctx.strokeStyle='#83b9cb77';ctx.lineWidth=Math.max(5,w*.006);ctx.shadowColor=co;ctx.shadowBlur=14;
+ ctx.beginPath();ctx.moveTo(cx-w*.22,h*.68);ctx.lineTo(cx-w*.22,h*.37);
+ ctx.quadraticCurveTo(cx-w*.2,h*.12,cx,h*.12);ctx.quadraticCurveTo(cx+w*.2,h*.12,cx+w*.22,h*.37);
+ ctx.lineTo(cx+w*.22,h*.68);ctx.stroke();ctx.restore();
+ const portal=ctx.createRadialGradient(cx,cy-12,8,cx,cy-12,Math.min(w,h)*.34);
+ portal.addColorStop(0,co+'32');portal.addColorStop(.55,co+'12');portal.addColorStop(1,'#07132300');
+ ctx.fillStyle=portal;ctx.fillRect(cx-w*.27,cy-h*.37,w*.54,h*.7);
+ for(let side of [-1,1])for(let i=0;i<5;i++){
+  const x=cx+side*(w*.19+i%2*7),y=h*.25+i*h*.085;
+  ctx.globalAlpha=.18+.12*Math.sin(time*1.5+i);drawSpark(ctx,x,y,3+(i%2)*2,co);
  }
  ctx.globalAlpha=1;
- const planets=[[cx+w*.31,cy-h*.19,18,'#7ee7ff'],[cx-w*.34,cy+h*.12,10,'#9feaff'],[cx+w*.22,cy+h*.25,8,'#ffd18b'],[cx-w*.23,cy-h*.24,6,co]];
- planets.forEach(p=>{
-  const g=ctx.createRadialGradient(p[0]-p[2]*.35,p[1]-p[2]*.4,1,p[0],p[1],p[2]*1.9);
-  g.addColorStop(0,'#ffffff');g.addColorStop(.25,p[3]);g.addColorStop(.7,p[3]+'bb');g.addColorStop(1,p[3]+'00');
-  ctx.save();ctx.shadowColor=p[3];ctx.shadowBlur=18;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],p[2]*1.9,0,Math.PI*2);ctx.fill();ctx.restore();
- });
- const floorY=h*.735;
- ctx.save();ctx.shadowColor='#68ddff';ctx.shadowBlur=22;
- const floor=ctx.createRadialGradient(cx,floorY,4,cx,floorY,Math.max(110,w*.22));
- floor.addColorStop(0,'#77e9ff44');floor.addColorStop(.6,'#3b9ecb20');floor.addColorStop(1,'#06172b00');
- ctx.fillStyle=floor;ctx.beginPath();ctx.ellipse(cx,floorY,Math.max(120,w*.23),h*.045,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#81eaff';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(cx,floorY,Math.max(115,w*.22),h*.038,0,0,Math.PI*2);ctx.stroke();
- ctx.restore();
- ctx.globalAlpha=.65;ctx.strokeStyle='#9ceeff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-w*.17,floorY+h*.09);ctx.lineTo(cx+w*.17,floorY+h*.09);ctx.stroke();ctx.globalAlpha=1;
+ const floorY=h*.735,ground=ctx.createRadialGradient(cx,floorY,4,cx,floorY,Math.max(120,w*.28));
+ ground.addColorStop(0,co+'42');ground.addColorStop(.45,'#26647b33');ground.addColorStop(1,'#06132300');
+ ctx.fillStyle=ground;ctx.beginPath();ctx.ellipse(cx,floorY,Math.max(120,w*.26),h*.07,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.shadowColor=co;ctx.shadowBlur=24;ctx.strokeStyle='#8eeaff';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.ellipse(cx,floorY,w*.225,h*.037,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ ctx.globalAlpha=.32;ctx.strokeStyle='#8ab8c8';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(cx-w*.31,floorY+h*.085);ctx.lineTo(cx+w*.31,floorY+h*.085);ctx.stroke();
+ for(let i=0;i<42;i++){
+  const x=(i*193+Math.sin(time*.18+i)*17)%w,y=(i*71+Math.cos(time*.21+i*1.9)*17)%(h*.74);
+  ctx.globalAlpha=.14+(.5+.5*Math.sin(time*1.7+i))*.42;
+  drawSpark(ctx,x,y,1.2+(i%3)*.5,i%5===0?'#fff0c8':co);
+ }
+ ctx.globalAlpha=1;
  drawCreature(state.active,state.progress[state.active]?.stage||1,cx,cy+3,Math.min(2.35,Math.max(1.35,h/300)),time);
- ctx.save();ctx.globalAlpha=.65;ctx.shadowColor=co;ctx.shadowBlur=23;ctx.fillStyle=co+'55';ctx.beginPath();ctx.ellipse(cx,floorY-7,42,8,0,0,Math.PI*2);ctx.fill();ctx.restore();
- const vignette=ctx.createRadialGradient(cx,h*.45,Math.min(w,h)*.22,cx,h*.48,Math.max(w,h)*.72);
+ ctx.save();ctx.globalAlpha=.62;ctx.shadowColor=co;ctx.shadowBlur=24;ctx.fillStyle=co+'55';
+ ctx.beginPath();ctx.ellipse(cx,floorY-8,46,9,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ const vignette=ctx.createRadialGradient(cx,h*.48,Math.min(w,h)*.2,cx,h*.5,Math.max(w,h)*.72);
  vignette.addColorStop(0,'#02081500');vignette.addColorStop(1,'#020815aa');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
 }
 function drawBattleScene(w,h,time,p){
