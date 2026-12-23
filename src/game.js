@@ -1419,22 +1419,29 @@ function initializeIntro(){
  const screen=$('#intro-screen'),button=$('#intro-start'),fill=$('#intro-progress-fill'),percent=$('#intro-percent');
  if(!screen||!button)return;
  document.body.classList.add('intro-open','lobby-open');
- renderPartnerPreviews(screen);
  const began=Date.now(),duration=5000;
- let impactTriggered=false;
- const progressTimer=setInterval(()=>{
+ let finished=false;
+ const refresh=()=>{
   const ratio=Math.min(1,(Date.now()-began)/duration);
   if(fill)fill.style.width=(ratio*100)+'%';
   if(percent)percent.textContent=Math.round(ratio*100)+'%';
-  if(ratio>=.84&&!impactTriggered){impactTriggered=true;screen.classList.add('impact');}
+  if(ratio>=.84)screen.classList.add('impact');
   if(ratio>=1){
-   clearInterval(progressTimer);
-   if(partnerSheetReady){screen.classList.add('ready');button.disabled=false;}
-   else if(partnerSheetFailed){screen.classList.add('art-error');button.disabled=true;if(percent)percent.textContent='ART ERROR';}
+   screen.classList.add('ready');
+   button.style.opacity='1';button.style.pointerEvents='auto';
+   button.disabled=!partnerSheetReady;
+   button.textContent=partnerSheetReady?'START':partnerSheetFailed?'다시 불러오기':'이미지 로딩 중…';
+   if(partnerSheetFailed){button.disabled=false;if(percent)percent.textContent='ART ERROR';}
+   if(partnerSheetReady||partnerSheetFailed){clearInterval(timer);finished=true;}
   }
- },40);
+ };
+ const timer=setInterval(refresh,100);
+ refresh();
+ // Do not let preview drawing prevent the start control from being wired.
+ try{renderPartnerPreviews(screen);}catch(error){console.warn('Intro preview',error);}
  button.addEventListener('click',()=>{
-  if(button.disabled)return;
+  if(partnerSheetFailed){location.reload();return;}
+  if(button.disabled||!partnerSheetReady)return;
   screen.classList.add('leaving');
   setTimeout(()=>{
    screen.classList.add('hidden');
