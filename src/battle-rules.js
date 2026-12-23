@@ -46,9 +46,13 @@ export function clampToTerritory(point,side){
  const safeY=Number.isFinite(point?.y)?point.y:(side==='ally'?.82:.18);
  return{x:safeX,y:side==='ally'?Math.min(.96,Math.max(.53,safeY)):Math.min(.47,Math.max(.04,safeY))};
 }
+export function armorMultiplier(defense){
+ const armor=Math.max(0,Number(defense)||0);
+ return 100/(100+armor*.42);
+}
 export function reduceByArmor(damage,defense){
- const value=Math.max(0,Number(damage)||0),armor=Math.max(0,Number(defense)||0);
- return Math.max(1,Math.round(value*(100/(100+armor*.42))));
+ const value=Math.max(0,Number(damage)||0);
+ return Math.max(1,Math.round(value*armorMultiplier(defense)));
 }
 export function guardDamage(damage,guarded){
  const value=Math.max(0,Number(damage)||0);
