@@ -2,7 +2,7 @@
 const rows={
  ashcat:[0,0,742,159],emberbird:[0,175,742,280],magma:[0,295,742,398],
  droplet:[780,0,1536,159],coralserpent:[780,175,1536,280],mistjelly:[780,292,1536,397],
- mossdeer:[0,425,742,544],flowerowl:[0,555,742,685],mushroom:[0,680,742,814],
+ mossdeer:[0,425,742,570],flowerowl:[0,555,742,685],mushroom:[0,680,742,814],
  rockboar:[780,430,1536,553],claygolem:[780,550,1536,690],crystalfox:[780,680,1536,812]
 };
 const edges={left:[0,130,261,416,574,742],right:[780,930,1060,1200,1370,1536]};
