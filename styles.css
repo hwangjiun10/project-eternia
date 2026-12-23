@@ -516,3 +516,12 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
  #intro-screen.impact .intro-flash{animation:none;opacity:1}
  .match-countdown.pulse strong{animation:none;opacity:1}
 }
+
+/* Delay each signature effect to the matching sequential partner spotlight. */
+.intro-hero:nth-child(2) .fx-roar{animation-delay:1.07s!important}
+.intro-hero:nth-child(2) .fx-roar:after{animation-delay:1.16s!important}
+.intro-hero:nth-child(3) .fx-nature:before{animation-delay:1.89s!important}
+.intro-hero:nth-child(3) .fx-nature:after{animation-delay:2s!important}
+.intro-hero:nth-child(4) .fx-lightning:before{animation-delay:2.66s!important}
+.intro-hero:nth-child(5) .fx-earth:before{animation-delay:3.51s!important}
+.intro-hero:nth-child(5) .fx-earth:after{animation-delay:3.62s!important}
