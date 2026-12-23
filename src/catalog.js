@@ -75,24 +75,24 @@ export const ITEMS = [
 
 export const CARDS = [
  {id:'summon',name:'파트너 소환',type:'소환',cost:3,element:'fire',rarity:'고급',effect:'summon',power:110,desc:'대표 파트너가 전장에 합류해 적 거점으로 진격한다.'},
- {id:'flare',name:'화염 폭발',type:'범위 공격',cost:3,element:'fire',rarity:'희귀',effect:'damage',power:165,desc:'불꽃 폭발로 적 거점과 적 유닛에 피해를 준다.'},
+ {id:'flare',name:'화염 폭발',type:'범위 공격',cost:3,element:'fire',rarity:'희귀',effect:'damage',power:145,desc:'불꽃 폭발로 적 거점과 적 유닛에 피해를 준다.'},
  {id:'tide',name:'회복의 물결',type:'회복',cost:3,element:'water',rarity:'희귀',effect:'heal',power:150,desc:'아군 거점과 아군 유닛을 회복한다.'},
  {id:'vine',name:'덩굴 속박',type:'방해',cost:2,element:'grass',rarity:'고급',effect:'slowDamage',power:65,desc:'덩굴이 적의 전진을 늦추고 작은 피해를 준다.'},
- {id:'storm',name:'암석 파동',type:'연쇄 공격',cost:4,element:'earth',rarity:'영웅',effect:'damage',power:205,desc:'암석 파동이 적 전장에 큰 피해를 전달한다.'},
- {id:'wall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:175,desc:'아군 거점 앞에 단단한 방어막을 세운다.'},
+ {id:'storm',name:'암석 파동',type:'연쇄 공격',cost:4,element:'earth',rarity:'영웅',effect:'damage',power:180,desc:'암석 파동이 적 전장에 큰 피해를 전달한다.'},
+ {id:'wall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:160,desc:'아군 거점 앞에 단단한 방어막을 세운다.'},
  {id:'shield',name:'수정 방패',type:'보호막',cost:2,element:'earth',rarity:'고급',effect:'shield',power:125,desc:'아군 거점과 유닛에 수정 보호막을 부여한다.'},
  {id:'dash',name:'질풍 도약',type:'전술',cost:2,element:'earth',rarity:'일반',effect:'buff',power:1.25,desc:'아군 유닛의 이동과 공격 속도를 잠시 높인다.'},
  {id:'summon_water',name:'해류 정령 소환',type:'소환',cost:4,element:'water',rarity:'영웅',effect:'summon',power:135,desc:'물 속성 파트너 또는 해류 정령을 소환한다.'},
  {id:'summon_grass',name:'숲의 수호자 소환',type:'소환',cost:3,element:'grass',rarity:'희귀',effect:'summon',power:125,desc:'풀 속성 파트너 또는 숲의 수호자를 소환한다.'},
  {id:'summon_earth',name:'대지 골렘 소환',type:'소환',cost:4,element:'earth',rarity:'희귀',effect:'summon',power:175,desc:'땅 속성 파트너 또는 대지 골렘을 소환한다.'},
- {id:'lavafield',name:'용암 지대',type:'지형 생성',cost:5,element:'fire',rarity:'전설',effect:'damage',power:255,desc:'전장에 용암 균열을 만들어 강력한 지속 피해를 준다.'},
+ {id:'lavafield',name:'용암 지대',type:'지형 생성',cost:5,element:'fire',rarity:'전설',effect:'damage',power:175,desc:'전장에 용암 균열을 만들어 4초 동안 주기적인 피해를 준다.'},
  {id:'frostwave',name:'빙결 파동',type:'방해',cost:3,element:'water',rarity:'고급',effect:'slowDamage',power:95,desc:'차가운 해류가 적의 이동을 늦추고 피해를 준다.'},
  {id:'bloom',name:'자연 회복',type:'회복',cost:4,element:'grass',rarity:'희귀',effect:'heal',power:235,desc:'자연의 힘으로 아군 거점을 크게 회복한다.'},
- {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:125,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
- {id:'earthquake',name:'대지진',type:'범위 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:250,desc:'전장 전체에 지진을 일으켜 적 거점을 강타한다.'},
+ {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:105,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
+ {id:'earthquake',name:'대지진',type:'광역 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:195,desc:'넓은 범위에 지진을 일으켜 적 유닛과 거점을 강타한다.'},
  {id:'electricwall',name:'수정 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'푸른 수정 장벽이 아군 유닛을 보호한다.'},
  {id:'flame_rush',name:'홍염 질주',type:'돌진 공격',cost:3,element:'fire',rarity:'영웅',effect:'dashStrike',power:150,desc:'내 진영 안에서 목표 지점으로 돌진한 뒤 화염탄을 날린다.'},
  {id:'tidal_prison',name:'해류 감옥',type:'속박',cost:4,element:'water',rarity:'영웅',effect:'rootDamage',power:118,desc:'해류의 고리로 범위 안의 적 유닛을 잠시 묶는다.'},
  {id:'wild_bloom',name:'생명의 개화',type:'지속 회복',cost:4,element:'grass',rarity:'희귀',effect:'regen',power:160,desc:'풀 속성 회복 구역을 만들어 아군을 6초 동안 회복한다.'},
- {id:'quake_breaker',name:'단층 붕괴',type:'넉백 공격',cost:5,element:'earth',rarity:'전설',effect:'knockback',power:205,desc:'지면을 갈라 적 유닛을 밀어내고 강한 피해를 준다.'}
+ {id:'quake_breaker',name:'단층 붕괴',type:'넉백 공격',cost:5,element:'earth',rarity:'전설',effect:'knockback',power:165,desc:'지면을 갈라 적 유닛을 밀어내고 강한 피해를 준다.'}
 ];
