@@ -404,3 +404,8 @@ body.intro-open #world,body.lobby-open #world{display:none!important}
  .intro-hero{animation:none;opacity:1;transform:translate(-50%,-50%) scale(.45)}
  .intro-flash{display:none}
 }
+
+/* Ensure the portrait joystick is available on every touch-capable display size. */
+body.touch-device #battle-screen #touch-zone{display:block!important}
+body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;-webkit-user-select:none}
+#world{image-rendering:auto;filter:none!important}
