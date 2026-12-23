@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="파도비늘뱀 stage 3" data-partner="coralserpent" data-stage="3">
+ <title>파도비늘뱀 · 3단계</title><desc>산호뱀 계열의 3단계 진화 모습. 귀엽고 둥근 비율에서 종족의 체형이 성장하는 고유 디자인.</desc><defs>
+  <linearGradient id="body" x1="0" y1="0" x2=".86" y2="1"><stop offset="0" stop-color="#c4f4ff"/><stop offset=".32" stop-color="#65c7e7"/><stop offset=".78" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#e4fbff"/><stop offset="1" stop-color="#c4f4ff"/></linearGradient>
+  <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4f4ff"/><stop offset=".55" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <radialGradient id="aura"><stop stop-color="#c4f4ff" stop-opacity=".44"/><stop offset=".58" stop-color="#65c7e7" stop-opacity=".13"/><stop offset="1" stop-color="#65c7e7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur"/><feOffset dy="9" result="offset"/><feComponentTransfer in="offset"><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <ellipse cx="256" cy="254" rx="223" ry="220" fill="url(#aura)"/>
+ <ellipse cx="256" cy="449" rx="116" ry="19" fill="#245477" opacity=".2"/>
+ <g filter="url(#shadow)"><path d="M 86 399 Q 73 300 168 261 Q 259 220 322 313 Q 390 405 430 296 Q 452 222 332 190" fill="none" stroke="#34404a" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" /><path d="M 86 399 Q 73 300 168 261 Q 259 220 322 313 Q 390 405 430 296 Q 452 222 332 190" fill="none" stroke="url(#body)" stroke-width="55" stroke-linecap="round" stroke-linejoin="round" /><path d="M 86 399 Q 73 300 168 261 Q 259 220 322 313 Q 390 405 430 296 Q 452 222 332 190" fill="none" stroke="url(#belly)" stroke-width="18.700000000000003" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/><path d="M 170 268 l -21 -32 l 33 15 l 20 -22 l -4 39 Z" fill="#c4f4ff" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 204 288 l -21 -32 l 33 15 l 20 -22 l -4 39 Z" fill="#c4f4ff" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 238 268 l -21 -32 l 33 15 l 20 -22 l -4 39 Z" fill="#c4f4ff" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 272 288 l -21 -32 l 33 15 l 20 -22 l -4 39 Z" fill="#c4f4ff" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="318" cy="145" rx="65" ry="53.949999999999996" fill="url(#body)" stroke="#34404a" stroke-width="11"/><path d="M 270 168 Q 315 195 362 163" fill="none" stroke="#286b9b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /><g>
+   <path d="M 282.74 113.32 q 15 -13 31 -3 M 327.84 110.86 q 18 -10 32 3" fill="none" stroke="#286b9b" stroke-width="3.1159999999999997" stroke-linecap="round"/>
+   <ellipse cx="296.68" cy="133" rx="12.915" ry="16.605" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="339.32" cy="133" rx="12.915" ry="16.605" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="299.14" cy="134.64" rx="6.765" ry="10.208999999999998" fill="#286b9b" />
+   <ellipse cx="341.78" cy="134.64" rx="6.765" ry="10.208999999999998" fill="#286b9b" />
+   <ellipse cx="297.5" cy="129.72" rx="2.3369999999999997" ry="3.0749999999999997" fill="#fff" />
+   <ellipse cx="340.14" cy="129.72" rx="2.3369999999999997" ry="3.0749999999999997" fill="#fff" />
+   <ellipse cx="276.18" cy="152.68" rx="6.56" ry="3.69" fill="#f58a89" opacity=".42"/>
+   <ellipse cx="359.82" cy="152.68" rx="6.56" ry="3.69" fill="#f58a89" opacity=".42"/>
+  </g><path d="M 282 99 Q 262 52 296 53 Q 322 69 318 92 M 344 96 Q 381 52 394 76 Q 389 106 359 116" fill="#c4f4ff" stroke="#34404a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /><path d="M 285 190 Q 247 228 236 265 M 344 190 Q 382 226 392 260" fill="none" stroke="#c4f4ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" /><path d="M 211 414 Q 256 429 301 414" fill="none" stroke="#c4f4ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g>
+ <path d="M 146 150 Q 166 92 221 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".24"/>
+ <path d="M 145 446 Q 256 470 368 446" fill="none" stroke="#c4f4ff" stroke-width="3" opacity=".35"/>
+ </svg>

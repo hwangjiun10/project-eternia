@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="안개방울 stage 1" data-partner="mistjelly" data-stage="1">
+ <title>안개방울 · 1단계</title><desc>안개해파리 계열의 1단계 진화 모습. 귀엽고 둥근 비율에서 종족의 체형이 성장하는 고유 디자인.</desc><defs>
+  <linearGradient id="body" x1="0" y1="0" x2=".86" y2="1"><stop offset="0" stop-color="#c4f4ff"/><stop offset=".32" stop-color="#65c7e7"/><stop offset=".78" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#e4fbff"/><stop offset="1" stop-color="#c4f4ff"/></linearGradient>
+  <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4f4ff"/><stop offset=".55" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <radialGradient id="aura"><stop stop-color="#c4f4ff" stop-opacity=".44"/><stop offset=".58" stop-color="#65c7e7" stop-opacity=".13"/><stop offset="1" stop-color="#65c7e7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur"/><feOffset dy="9" result="offset"/><feComponentTransfer in="offset"><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <ellipse cx="256" cy="254" rx="223" ry="220" fill="url(#aura)"/>
+ <ellipse cx="256" cy="449" rx="98" ry="15" fill="#245477" opacity=".2"/>
+ <g filter="url(#shadow)"><path d="M 194.94 300 Q 172.94 353.24 194.94 400 Q 220.94 427 206.94 429.36" fill="none" stroke="#65c7e7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" /><path d="M 256 300 Q 234 353.24 271.45805625603657 400 Q 282 427 268 429.36" fill="none" stroke="#286b9b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" /><path d="M 317.06 300 Q 295.06 353.24 304.1943575797652 400 Q 343.06 427 329.06 429.36" fill="none" stroke="#65c7e7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" /><path d="M 170 263 Q 176.88 193.6 256 119 Q 335.12 193.6 342 263 Q 256 326 170 263 Z" fill="url(#body)" stroke="#34404a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M 201.82 247 Q 256 194 310.18 247" fill="none" stroke="#c4f4ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="256" cy="272" rx="47.300000000000004" ry="29.25" fill="url(#belly)" opacity=".3"/><g>
+   <path d="M 218.2288 247.9184 q 15 -13 31 -3 M 266.5408 245.2832 q 18 -10 32 3" fill="none" stroke="#286b9b" stroke-width="3.3379199999999996" stroke-linecap="round"/>
+   <ellipse cx="233.1616" cy="269" rx="13.834800000000001" ry="17.7876" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="278.8384" cy="269" rx="13.834800000000001" ry="17.7876" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="235.7968" cy="270.7568" rx="7.2468" ry="10.93608" fill="#286b9b" />
+   <ellipse cx="281.4736" cy="270.7568" rx="7.2468" ry="10.93608" fill="#286b9b" />
+   <ellipse cx="234.04" cy="265.4864" rx="2.50344" ry="3.294" fill="#fff" />
+   <ellipse cx="279.7168" cy="265.4864" rx="2.50344" ry="3.294" fill="#fff" />
+   <ellipse cx="211.20159999999998" cy="290.0816" rx="7.0272" ry="3.9528" fill="#f58a89" opacity=".42"/>
+   <ellipse cx="300.7984" cy="290.0816" rx="7.0272" ry="3.9528" fill="#f58a89" opacity=".42"/>
+  </g><path d="M 211 414 Q 256 429 301 414" fill="none" stroke="#c4f4ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g>
+ <path d="M 146 150 Q 166 92 221 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".24"/>
+ <path d="M 145 446 Q 256 470 368 446" fill="none" stroke="#c4f4ff" stroke-width="3" opacity=".35"/>
+ </svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="물방울물범 stage 1" data-partner="droplet" data-stage="1">
+ <title>물방울물범 · 1단계</title><desc>물방울물범 계열의 1단계 진화 모습. 귀엽고 둥근 비율에서 종족의 체형이 성장하는 고유 디자인.</desc><defs>
+  <linearGradient id="body" x1="0" y1="0" x2=".86" y2="1"><stop offset="0" stop-color="#c4f4ff"/><stop offset=".32" stop-color="#65c7e7"/><stop offset=".78" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#e4fbff"/><stop offset="1" stop-color="#c4f4ff"/></linearGradient>
+  <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4f4ff"/><stop offset=".55" stop-color="#65c7e7"/><stop offset="1" stop-color="#286b9b"/></linearGradient>
+  <radialGradient id="aura"><stop stop-color="#c4f4ff" stop-opacity=".44"/><stop offset=".58" stop-color="#65c7e7" stop-opacity=".13"/><stop offset="1" stop-color="#65c7e7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur"/><feOffset dy="9" result="offset"/><feComponentTransfer in="offset"><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <ellipse cx="256" cy="254" rx="223" ry="220" fill="url(#aura)"/>
+ <ellipse cx="256" cy="449" rx="98" ry="15" fill="#245477" opacity=".2"/>
+ <g filter="url(#shadow)"><path d="M 207.86 341 Q 154.74 364 179.64 409 Q 203.71 398 214.5 374 M 304.14 341 Q 357.26 364 332.36 409 Q 308.29 398 297.5 374" fill="#286b9b" stroke="#34404a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><path d="M 312.44 351 Q 359.75 368 345.64 393 Q 327.38 391 319.08 374" fill="#65c7e7" stroke="#34404a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="256" cy="323" rx="83" ry="72" fill="url(#body)" stroke="#34404a" stroke-width="12"/><ellipse cx="256" cy="337" rx="46.480000000000004" ry="44.64" fill="url(#belly)" stroke="#286b9b" stroke-width="5"/><ellipse cx="256" cy="244" rx="68" ry="63.24" fill="url(#body)" stroke="#34404a" stroke-width="11"/><path d="M 217 275 Q 256 301 295 275" fill="none" stroke="#286b9b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="256" cy="275" rx="27" ry="19" fill="#c4f4ff" stroke="#34404a" stroke-width="6"/><ellipse cx="246" cy="273" rx="4" ry="5" fill="#34404a" /><ellipse cx="266" cy="273" rx="4" ry="5" fill="#34404a" /><g>
+   <path d="M 208.786 211.648 q 15 -13 31 -3 M 269.176 208.35399999999998 q 18 -10 32 3" fill="none" stroke="#286b9b" stroke-width="4.1724000000000006" stroke-linecap="round"/>
+   <ellipse cx="227.452" cy="238" rx="17.2935" ry="22.234500000000004" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="284.548" cy="238" rx="17.2935" ry="22.234500000000004" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="230.746" cy="240.196" rx="9.058500000000002" ry="13.670100000000001" fill="#286b9b" />
+   <ellipse cx="287.842" cy="240.196" rx="9.058500000000002" ry="13.670100000000001" fill="#286b9b" />
+   <ellipse cx="228.55" cy="233.608" rx="3.1293000000000006" ry="4.117500000000001" fill="#fff" />
+   <ellipse cx="285.646" cy="233.608" rx="3.1293000000000006" ry="4.117500000000001" fill="#fff" />
+   <ellipse cx="200.002" cy="264.352" rx="8.784" ry="4.941000000000001" fill="#f58a89" opacity=".42"/>
+   <ellipse cx="311.998" cy="264.352" rx="8.784" ry="4.941000000000001" fill="#f58a89" opacity=".42"/>
+  </g><path d="M 211 414 Q 256 429 301 414" fill="none" stroke="#c4f4ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g>
+ <path d="M 146 150 Q 166 92 221 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".24"/>
+ <path d="M 145 446 Q 256 470 368 446" fill="none" stroke="#c4f4ff" stroke-width="3" opacity=".35"/>
+ </svg>

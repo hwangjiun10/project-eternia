@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="흙골렘 stage 2" data-partner="claygolem" data-stage="2">
+ <title>흙골렘 · 2단계</title><desc>점토골렘 계열의 2단계 진화 모습. 귀엽고 둥근 비율에서 종족의 체형이 성장하는 고유 디자인.</desc><defs>
+  <linearGradient id="body" x1="0" y1="0" x2=".86" y2="1"><stop offset="0" stop-color="#f0d19a"/><stop offset=".32" stop-color="#bd9465"/><stop offset=".78" stop-color="#bd9465"/><stop offset="1" stop-color="#76533d"/></linearGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#f6e6c4"/><stop offset="1" stop-color="#f0d19a"/></linearGradient>
+  <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0d19a"/><stop offset=".55" stop-color="#bd9465"/><stop offset="1" stop-color="#76533d"/></linearGradient>
+  <radialGradient id="aura"><stop stop-color="#f0d19a" stop-opacity=".44"/><stop offset=".58" stop-color="#bd9465" stop-opacity=".13"/><stop offset="1" stop-color="#bd9465" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur"/><feOffset dy="9" result="offset"/><feComponentTransfer in="offset"><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <ellipse cx="256" cy="254" rx="223" ry="220" fill="url(#aura)"/>
+ <ellipse cx="256" cy="449" rx="107" ry="17" fill="#594333" opacity=".2"/>
+ <g filter="url(#shadow)"><path d="M 217.214 308 Q 165.422 345 148.214 403 l 45 5 Q 244 374 236.2544 363 M 294.786 308 Q 346.578 345 363.786 403 l -45 5 Q 268 374 275.7456 363" fill="#76533d" stroke="#34404a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" /><path d="M 206.636 252 Q 185.48000000000002 330 210.8672 389 Q 256 427 301.1328 389 Q 326.52 330 305.364 252 Z" fill="url(#body)" stroke="#34404a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" /><path d="M 229.2024 278 Q 256 253 282.7976 278 L 277.8612 365 Q 256 391 234.1388 365 Z" fill="url(#belly)" stroke="#76533d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="256" cy="218" rx="56" ry="49.84" fill="url(#body)" stroke="#34404a" stroke-width="12"/><path d="M 219 301 l 18 22 l -7 21 M 293 294 l -16 26 l 11 22 M 256 317 l -8 23 l 13 18" fill="none" stroke="#76533d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /><g>
+   <path d="M 219.7768 197.7824 q 15 -13 31 -3 M 266.1088 195.2552 q 18 -10 32 3" fill="none" stroke="#76533d" stroke-width="3.20112" stroke-linecap="round"/>
+   <ellipse cx="234.0976" cy="218" rx="13.267800000000001" ry="17.058600000000002" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="277.9024" cy="218" rx="13.267800000000001" ry="17.058600000000002" fill="#fff" stroke="#34404a" stroke-width="5"/>
+   <ellipse cx="236.6248" cy="219.6848" rx="6.9498000000000015" ry="10.48788" fill="#76533d" />
+   <ellipse cx="280.4296" cy="219.6848" rx="6.9498000000000015" ry="10.48788" fill="#76533d" />
+   <ellipse cx="234.94" cy="214.6304" rx="2.40084" ry="3.1590000000000003" fill="#fff" />
+   <ellipse cx="278.7448" cy="214.6304" rx="2.40084" ry="3.1590000000000003" fill="#fff" />
+   <ellipse cx="213.0376" cy="238.2176" rx="6.7392" ry="3.7908" fill="#f58a89" opacity=".42"/>
+   <ellipse cx="298.9624" cy="238.2176" rx="6.7392" ry="3.7908" fill="#f58a89" opacity=".42"/>
+  </g><path d="M 239.5 292 l -13 -23 l 15 -31 l 14 31 Z" fill="#f0d19a" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 272.5 292 l -13 -23 l 15 -31 l 14 31 Z" fill="#f0d19a" stroke="#34404a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 211 414 Q 256 429 301 414" fill="none" stroke="#f0d19a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g>
+ <path d="M 146 150 Q 166 92 221 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".24"/>
+ <path d="M 145 446 Q 256 470 368 446" fill="none" stroke="#f0d19a" stroke-width="3" opacity=".35"/>
+ </svg>
