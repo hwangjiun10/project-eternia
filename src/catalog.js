@@ -2,7 +2,7 @@ export const ELEMENTS = [
   {id:'fire',name:'불',color:'#ff7846',deep:'#9f351f',icon:'✦',adv:'풀',weak:'땅',region:'ember'},
   {id:'water',name:'물',color:'#66c9ff',deep:'#1b639c',icon:'◈',adv:'땅',weak:'풀',region:'aqua'},
   {id:'grass',name:'풀',color:'#83df8b',deep:'#246c49',icon:'❧',adv:'물',weak:'불',region:'verdant'},
-  {id:'earth',name:'땅',color:'#e3b879',deep:'#76543c',icon:'⬡',adv:'물',weak:'풀',region:'terra'}
+  {id:'earth',name:'땅',color:'#e3b879',deep:'#76543c',icon:'⬡',adv:'불',weak:'물',region:'terra'}
 ];
 
 export const REGIONS = [
@@ -81,7 +81,7 @@ export const CARDS = [
  {id:'storm',name:'암석 파동',type:'연쇄 공격',cost:4,element:'earth',rarity:'영웅',effect:'damage',power:205,desc:'암석 파동이 적 전장에 큰 피해를 전달한다.'},
  {id:'wall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:175,desc:'아군 거점 앞에 단단한 방어막을 세운다.'},
  {id:'shield',name:'수정 방패',type:'보호막',cost:2,element:'earth',rarity:'고급',effect:'shield',power:125,desc:'아군 거점과 유닛에 수정 보호막을 부여한다.'},
- {id:'dash',name:'질풍 도약',type:'전술',cost:2,element:'lightning',rarity:'일반',effect:'buff',power:1.25,desc:'아군 유닛의 이동과 공격 속도를 잠시 높인다.'},
+ {id:'dash',name:'질풍 도약',type:'전술',cost:2,element:'earth',rarity:'일반',effect:'buff',power:1.25,desc:'아군 유닛의 이동과 공격 속도를 잠시 높인다.'},
  {id:'summon_water',name:'해류 정령 소환',type:'소환',cost:4,element:'water',rarity:'영웅',effect:'summon',power:135,desc:'물 속성 파트너 또는 해류 정령을 소환한다.'},
  {id:'summon_grass',name:'숲의 수호자 소환',type:'소환',cost:3,element:'grass',rarity:'희귀',effect:'summon',power:125,desc:'풀 속성 파트너 또는 숲의 수호자를 소환한다.'},
  {id:'summon_earth',name:'대지 골렘 소환',type:'소환',cost:4,element:'earth',rarity:'희귀',effect:'summon',power:175,desc:'땅 속성 파트너 또는 대지 골렘을 소환한다.'},
@@ -90,5 +90,5 @@ export const CARDS = [
  {id:'bloom',name:'자연 회복',type:'회복',cost:4,element:'grass',rarity:'희귀',effect:'heal',power:235,desc:'자연의 힘으로 아군 거점을 크게 회복한다.'},
  {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:125,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
  {id:'earthquake',name:'대지진',type:'범위 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:250,desc:'전장 전체에 지진을 일으켜 적 거점을 강타한다.'},
- {id:'electricwall',name:'암석 장벽',type:'방어',cost:3,element:'lightning',rarity:'희귀',effect:'shield',power:150,desc:'암석 장벽이 적의 진격을 막고 아군을 보호한다.'}
+ {id:'electricwall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'암석 장벽이 적의 진격을 막고 아군을 보호한다.'}
 ];
