@@ -1,9 +1,9 @@
 // Four-element reference sheet: native PNG size 1536 x 838.
 const rows={
- ashcat:[0,0,742,180],emberbird:[0,175,742,300],magma:[0,295,742,425],
- droplet:[780,0,1536,180],coralserpent:[780,175,1536,300],mistjelly:[780,295,1536,425],
- mossdeer:[0,440,742,570],flowerowl:[0,555,742,700],mushroom:[0,680,742,838],
- rockboar:[780,435,1536,570],claygolem:[780,550,1536,700],crystalfox:[780,680,1536,838]
+ ashcat:[0,0,742,159],emberbird:[0,175,742,280],magma:[0,295,742,398],
+ droplet:[780,0,1536,159],coralserpent:[780,175,1536,280],mistjelly:[780,292,1536,397],
+ mossdeer:[0,425,742,544],flowerowl:[0,555,742,685],mushroom:[0,680,742,814],
+ rockboar:[780,430,1536,553],claygolem:[780,550,1536,690],crystalfox:[780,680,1536,812]
 };
 const edges={left:[0,130,261,416,574,742],right:[780,930,1060,1200,1370,1536]};
 export function sheetRect(id,stage,width=1536,height=838){
