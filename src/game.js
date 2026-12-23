@@ -495,7 +495,7 @@ function createBattleFighter(partnerId,stage,side,x,y){
  const maxHp=Math.round(245+stats.체력*.72+(stage-1)*42);
  return{partnerId,stage,name:partner.forms[stage-1],element:element.id,side,x,y,hp:maxHp,maxHp,
   speed:.24+stats.속도*.0008,attackDamage:Math.round((14+stats.공격*.16)*(stats.skillPower||1)),attackCooldown:1.35,skillPower:stats.skillPower||1,
-  attackReadyAt:0,attackFlash:0,hitFlash:0,guardUntil:0,guardReadyAt:0,shield:0,walkPhase:Math.random()*6,skillPose:0};
+  attackReadyAt:0,attackFlash:0,hitFlash:0,guardUntil:0,guardReadyAt:0,rootUntil:0,shield:0,walkPhase:Math.random()*6,skillPose:0};
 }
 function addCombatEffect(type,x,y,element,radius=.14,life=.7){
  if(!practice)return;
@@ -584,7 +584,7 @@ function startPractice(mode='cpu',override=null){
  const deck=state.deck.slice(0,8);
  practice={
   active:false,countdown:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
-  shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],effects:[],projectiles:[],
+  shield:0,slowTime:0,boostTime:0,regenZones:[],allyUnits:[],enemyUnits:[],effects:[],projectiles:[],
   enemyElement,enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
   deck,hand:deck.slice(0,4),deckCursor:4,cardReadyAt:{},selectedCard:null,
   basicAttackReadyAt:0,guardReadyAt:0,hero:createBattleFighter(partnerId,heroStage,'ally',.5,.82),
@@ -659,8 +659,10 @@ function stepPractice(dt){
  const safe=clampToTerritory(hero,'ally');hero.x=safe.x;hero.y=safe.y;
  // Enemy partner tracks the player's horizontal position but remains in its own territory.
  const enemyTargetX=Math.min(.94,Math.max(.06,hero.x+Math.sin(p.time*1.7)*.075));
- enemyHero.x+=Math.sign(enemyTargetX-enemyHero.x)*Math.min(Math.abs(enemyTargetX-enemyHero.x),enemyHero.speed*dt*.66);
- enemyHero.y=Math.min(.40,Math.max(.12,.19+Math.sin(p.time*1.05)*.055));
+ if((enemyHero.rootUntil||0)<=p.time){
+  enemyHero.x+=Math.sign(enemyTargetX-enemyHero.x)*Math.min(Math.abs(enemyTargetX-enemyHero.x),enemyHero.speed*dt*.66);
+  enemyHero.y=Math.min(.40,Math.max(.12,.19+Math.sin(p.time*1.05)*.055));
+ }
  hero.walkPhase+=dt*10;enemyHero.walkPhase+=dt*8;hero.attackFlash=Math.max(0,hero.attackFlash-dt);hero.hitFlash=Math.max(0,hero.hitFlash-dt);hero.skillPose=Math.max(0,hero.skillPose-dt);
  enemyHero.attackFlash=Math.max(0,enemyHero.attackFlash-dt);enemyHero.hitFlash=Math.max(0,enemyHero.hitFlash-dt);enemyHero.skillPose=Math.max(0,enemyHero.skillPose-dt);
  if(Math.abs(hero.x-enemyHero.x)<.34){
@@ -672,7 +674,7 @@ function stepPractice(dt){
   const enemy=getPartner(p.enemyPartnerId),stage=Math.min(5,1+Math.floor(p.time/55));
   const maxHp=150+stage*25;
   p.enemyUnits.push({name:enemy.forms[stage-1],partnerId:enemy.id,stage,icon:ICONS[enemy.id],element:enemy.element,
-   x:Math.random()<.5?.34:.66,y:.08,hp:maxHp,maxHp,dps:20+stage*5,speed:.13,baseDamage:45+stage*10,walkPhase:Math.random()*6,attackFlash:0,side:'enemy'});
+   x:Math.random()<.5?.34:.66,y:.08,hp:maxHp,maxHp,dps:20+stage*5,speed:.13,baseDamage:45+stage*10,walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'enemy'});
  }
  for(const unit of p.allyUnits.concat(p.enemyUnits)){
   const opposing=unit.side==='ally'?p.enemyUnits:p.allyUnits;
@@ -691,7 +693,7 @@ function stepPractice(dt){
    target.unit.hp=Math.max(0,target.unit.hp-reduced+absorbed);
    target.unit.hitFlash=Math.max(target.unit.hitFlash||0,.08);
    unit.attackFlash=.12;unit.skillPose=.15;
-  }else{
+  }else if((unit.rootUntil||0)<=p.time){
    const targetX=target?target.unit.x:unit.x;
    unit.x+=Math.sign(targetX-unit.x)*Math.min(Math.abs(targetX-unit.x),unit.speed*dt*.55);
    const slowFactor=unit.side==='enemy'&&p.slowTime>0?.48:1;
@@ -756,35 +758,56 @@ function useCard(id,aim=null){
  const remaining=cardCooldownRemaining(p.cardReadyAt[id],p.time);
  if(remaining>0){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
  if(p.energy<card.cost){toast('에너지가 부족합니다.');return false;}
- const side=(card.effect==='summon'||card.effect==='heal'||card.effect==='shield'||card.effect==='buff')?'ally':'enemy';
+ const allyEffects=new Set(['summon','heal','shield','buff','dashStrike','regen']);
+ const side=allyEffects.has(card.effect)?'ally':'enemy';
  const target=clampToTerritory(aim||{x:.5,y:side==='ally'?.82:.18},side);
  if(aim&&!isInsideTerritory(aim,side)){toast(side==='ally'?'아군 카드이므로 아래쪽 내 진영에 배치하세요.':'공격 스킬은 위쪽 상대 진영을 지정하세요.');return false;}
  if(card.effect==='summon'&&p.allyUnits.length>=5){toast('추가 파트너는 최대 5기까지 배치할 수 있습니다.');return false;}
- p.energy-=card.cost;let message='';const radius=card.effect==='damage'?.16:.14;
+ p.energy-=card.cost;
+ let message='';
+ const radius=['damage','slowDamage','rootDamage','knockback'].includes(card.effect)?.16:.14;
  const multiplier=getElementMultiplier(card.element,p.enemyElement);
+ const skillScale=p.hero.skillPower||1;
  if(card.effect==='summon'){
   const partner=card.id==='summon'?getPartner(p.hero.partnerId):(PARTNERS.find(item=>item.element===card.element)||getPartner(p.hero.partnerId));
   const stage=card.id==='summon'?p.hero.stage:(state.progress[partner.id]?.stage||1);
-  const stats=state.owned.includes(partner.id)?getStats(partner.id):{체력:100,공격:65,속도:60};
+  const stats=state.owned.includes(partner.id)?getStats(partner.id):{체력:100,공격:65,속도:60,skillPower:1};
   const maxHp=Math.round(125+stats.체력*.45+stage*20);
   p.allyUnits.push({name:partner.forms[stage-1],partnerId:partner.id,stage,icon:ICONS[partner.id]||'✦',
    element:partner.element,x:target.x,y:target.y,hp:maxHp,maxHp,dps:18+stats.공격*.13,speed:.13+stats.속도*.0004,
-   baseDamage:card.power,walkPhase:Math.random()*6,attackFlash:0,side:'ally'});
+   baseDamage:card.power*(stats.skillPower||1),walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'ally'});
   addCombatEffect('summon',target.x,target.y,partner.element,.17,.8);message=partner.forms[stage-1]+' 배치 완료';
- }else if(card.effect==='damage'||card.effect==='slowDamage'){
+ }else if(['damage','slowDamage','rootDamage','knockback'].includes(card.effect)){
   const targets=p.enemyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius);
-  targets.forEach(unit=>unit.hp=Math.max(0,unit.hp-Math.round(card.power*.72*multiplier)));
-  if(Math.hypot(p.enemyHero.x-target.x,p.enemyHero.y-target.y)<radius+.04)applyHit(p.enemyHero,card.power*.62,card.element);
-  if(target.y<.085)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.5*multiplier));
+  targets.forEach(unit=>{
+   unit.hp=Math.max(0,unit.hp-Math.round(card.power*.72*multiplier*skillScale));
+   if(card.effect==='rootDamage')unit.rootUntil=Math.max(unit.rootUntil||0,p.time+2.4);
+   if(card.effect==='knockback'){
+    unit.y=Math.max(.045,unit.y-.105);
+    unit.x=Math.min(.95,Math.max(.05,unit.x+(unit.x-target.x)*.12));
+   }
+  });
+  if(Math.hypot(p.enemyHero.x-target.x,p.enemyHero.y-target.y)<radius+.04){
+   applyHit(p.enemyHero,card.power*.62*skillScale,card.element);
+   if(card.effect==='rootDamage')p.enemyHero.rootUntil=Math.max(p.enemyHero.rootUntil||0,p.time+1.4);
+   if(card.effect==='knockback')p.enemyHero.y=Math.max(.12,p.enemyHero.y-.07);
+  }
+  if(target.y<.085)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.5*multiplier*skillScale));
   if(card.effect==='slowDamage')p.slowTime=Math.max(p.slowTime,5);
-  addCombatEffect('spell',target.x,target.y,card.element,radius,card.cooldown?Math.min(1.2,card.cooldown/12):.8);
-  message=card.name+' · 상대 진영 타격';
+  addCombatEffect(card.effect==='rootDamage'?'root':card.effect==='knockback'?'impact':'spell',target.x,target.y,card.element,radius,.9);
+  message=card.effect==='rootDamage'?'해류 감옥 · 적 이동 봉쇄':card.effect==='knockback'?'단층 붕괴 · 적을 밀어냄':card.name+' · 상대 진영 타격';
  }else if(card.effect==='heal'){
   const targets=p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04);
   targets.forEach(unit=>unit.hp=Math.min(unit.maxHp,unit.hp+card.power*.45));
   if(Math.hypot(p.hero.x-target.x,p.hero.y-target.y)<radius+.1)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+card.power*.55);
   p.playerHp=Math.min(1000,p.playerHp+card.power*.18);
   addCombatEffect('heal',target.x,target.y,card.element,radius,.85);message='회복 파동 · 아군 회복';
+ }else if(card.effect==='regen'){
+  p.regenZones.push({x:target.x,y:target.y,radius:.2,remaining:6,perSecond:card.power*.045,element:card.element});
+  const near=p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<.22);
+  near.forEach(unit=>unit.hp=Math.min(unit.maxHp,unit.hp+card.power*.12));
+  if(Math.hypot(p.hero.x-target.x,p.hero.y-target.y)<.24)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+card.power*.15);
+  addCombatEffect('heal',target.x,target.y,card.element,.2,1.1);message='생명의 개화 · 6초 지속 회복';
  }else if(card.effect==='shield'){
   p.shield+=card.power*.3;p.hero.shield+=card.power*.25;p.hero.guardUntil=Math.max(p.hero.guardUntil,p.time+1.5);
   p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04).forEach(unit=>unit.shield=(unit.shield||0)+card.power*.25);
@@ -792,10 +815,15 @@ function useCard(id,aim=null){
  }else if(card.effect==='buff'){
   p.boostTime=6;
   addCombatEffect('buff',target.x,target.y,card.element,radius,1);message='아군 강화 · 6초 이동·공격 속도 상승';
+ }else if(card.effect==='dashStrike'){
+  p.hero.x=target.x;p.hero.y=Math.min(.94,Math.max(.53,target.y-.035));
+  p.boostTime=Math.max(p.boostTime,3);p.hero.attackFlash=.65;p.hero.skillPose=.7;
+  launchBattleProjectile(p.hero,{x:p.enemyHero.x,y:p.enemyHero.y},card.element,card.power*skillScale,'ally',1.22,'skill');
+  addCombatEffect('slash',target.x,target.y,card.element,.16,.65);message='홍염 질주 · 돌진 후 화염 공격';
  }
  p.cardReadyAt[id]=p.time+getCardCooldownSeconds(card);rotatePracticeHand(id);p.selectedCard=null;
  const log=$('#battle-log');if(log)log.textContent=message;
- playSfx(card.element==='fire'?'fire':card.element==='water'?'water':card.element==='grass'?'grass':card.element==='lightning'?'lightning':'earth');
+ playSfx(card.element==='fire'?'fire':card.element==='water'?'water':card.element==='grass'?'grass':'earth');
  renderBattleHand();updatePracticeHud();if(p.enemyHp<=0)finishPractice();return true;
 }
 function finishPractice(){
