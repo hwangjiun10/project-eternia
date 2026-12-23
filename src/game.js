@@ -1,4 +1,4 @@
-import { ELEMENTS, REGIONS, PARTNERS, ADVANTAGE, ITEMS, CARDS } from './catalog.js';
+import { ELEMENTS, REGIONS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -19,19 +19,19 @@ const ICONS = {
  magbeetle:'🪲',rockboar:'🐗',claygolem:'🗿',crystalfox:'🦊'
 };
 const WEAPON_POOL = [
- {id:'emberblade',name:'홍염의 검',type:'불',effect:'근접 공격력 +8',icon:'⚔'},
- {id:'lavahammer',name:'용암 망치',type:'불·땅',effect:'범위 공격력 +10',icon:'🔨'},
- {id:'tidewand',name:'해류 지팡이',type:'물',effect:'회복 효과 +10%',icon:'杖'},
- {id:'coral_spear',name:'산호창',type:'물',effect:'관통 피해 +8',icon:'🔱'},
- {id:'vinebow',name:'덩굴 활',type:'풀',effect:'속박 지속 +1초',icon:'🏹'},
- {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'지원 효과 +8%',icon:'❧'},
- {id:'stormblade',name:'뇌전검',type:'번개',effect:'연속 공격 +8',icon:'⚡'},
- {id:'stormbow',name:'폭풍 석궁',type:'번개',effect:'연쇄 피해 +10',icon:'➶'},
- {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어력 +12',icon:'⬡'},
- {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'장벽 내구도 +12',icon:'🪓'}
+ {id:'emberblade',name:'홍염의 검',type:'불',effect:'근접 공격력 +8',icon:'⚔',rarity:'희귀'},
+ {id:'lavahammer',name:'용암 망치',type:'불·땅',effect:'범위 공격력 +10',icon:'🔨',rarity:'영웅'},
+ {id:'tidewand',name:'해류 지팡이',type:'물',effect:'회복 효과 +10%',icon:'杖',rarity:'고급'},
+ {id:'coral_spear',name:'산호창',type:'물',effect:'관통 피해 +8',icon:'🔱',rarity:'영웅'},
+ {id:'vinebow',name:'덩굴 활',type:'풀',effect:'속박 지속 +1초',icon:'🏹',rarity:'고급'},
+ {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'지원 효과 +8%',icon:'❧',rarity:'희귀'},
+ {id:'stormblade',name:'뇌전검',type:'번개',effect:'연속 공격 +8',icon:'⚡',rarity:'전설'},
+ {id:'stormbow',name:'폭풍 석궁',type:'번개',effect:'연쇄 피해 +10',icon:'➶',rarity:'영웅'},
+ {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어력 +12',icon:'⬡',rarity:'희귀'},
+ {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'장벽 내구도 +12',icon:'🪓',rarity:'일반'}
 ];
 const FIRST_BY_ELEMENT = Object.fromEntries(ELEMENTS.map((el,i)=>[el.id,STARTERS[i]]));
-const DEFAULT_DECK = CARDS.map(c=>c.id);
+const DEFAULT_DECK = ['summon','flare','tide','vine','storm','wall','shield','dash'];
 
 function freshState(){
  return {
@@ -168,7 +168,7 @@ function partnerDetail(id){
  const p=getPartner(id),pr=getProgress(id),el=getElement(id),stats=getStats(id);
  const equipped=state.equipped[id]||null;
  openModal('PARTNER RECORD · '+el.name,p.forms[pr.stage-1],p.species+' / '+p.role,
- '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+ICONS[id]+'</span></div><div class="inline-row" style="justify-content:space-between;margin:12px 0"><span class="muted">'+el.icon+' '+el.name+' 속성 · '+pr.stage+'단계</span><span class="muted">Lv.'+pr.level+'</span></div><div class="progress"><i style="width:'+Math.min(100,pr.xp/xpNeed(pr.level)*100)+'%"></i></div><div class="muted" style="margin-top:5px">경험치 '+pr.xp+' / '+xpNeed(pr.level)+' · 친밀도 '+pr.bond+'</div><div class="notice">'+safeText(p.lore)+'</div><div class="inline-row"><button class="btn" data-action="partner-train" data-id="'+id+'">경험치 결정 사용</button><button class="btn ghost" data-action="partner-bond" data-id="'+id+'">친밀도 열매</button></div></div><div><div class="muted">능력치</div><div class="stat-grid"><div class="stat"><b>'+stats.체력+'</b><span>체력</span></div><div class="stat"><b>'+stats.공격+'</b><span>공격력</span></div><div class="stat"><b>'+stats.방어+'</b><span>방어력</span></div><div class="stat"><b>'+stats.속도+'</b><span>이동속도</span></div></div><div class="muted" style="margin:14px 0 7px">진화 경로</div>'+formDetailHtml(p,pr)+'<div class="skill-list" style="margin-top:14px"><div class="skill" style="--accent:'+el.color+'"><b>패시브 · '+p.weapon+'</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.skill+'</p></div><div class="skill"><b>궁극기 · '+p.ultimate.split(':')[0]+'</b><p>'+p.ultimate+'</p></div></div><div class="list-row"><span>전용 무기</span><strong>'+(equipped||'미장착')+'</strong></div><div class="inline-row" style="margin-top:12px"><button class="btn" data-action="evolve">진화 메뉴 열기</button><button class="btn ghost" data-action="choose-active" data-id="'+id+'">대표 파트너 설정</button></div></div></div>'
+ '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+ICONS[id]+'</span></div><div class="inline-row" style="justify-content:space-between;margin:12px 0"><span class="muted">'+el.icon+' '+el.name+' 속성 · '+p.rarity+' · '+pr.stage+'단계</span><span class="muted">Lv.'+pr.level+'</span></div><div class="progress"><i style="width:'+Math.min(100,pr.xp/xpNeed(pr.level)*100)+'%"></i></div><div class="muted" style="margin-top:5px">경험치 '+pr.xp+' / '+xpNeed(pr.level)+' · 친밀도 '+pr.bond+'</div><div class="notice">'+safeText(p.lore)+'</div><div class="inline-row"><button class="btn" data-action="partner-train" data-id="'+id+'">경험치 결정 사용</button><button class="btn ghost" data-action="partner-bond" data-id="'+id+'">친밀도 열매</button></div></div><div><div class="muted">능력치</div><div class="stat-grid"><div class="stat"><b>'+stats.체력+'</b><span>체력</span></div><div class="stat"><b>'+stats.공격+'</b><span>공격력</span></div><div class="stat"><b>'+stats.방어+'</b><span>방어력</span></div><div class="stat"><b>'+stats.속도+'</b><span>이동속도</span></div></div><div class="muted" style="margin:14px 0 7px">진화 경로</div>'+formDetailHtml(p,pr)+(pr.stage<5?'<div class="notice">다음 진화 모습 · '+safeText(p.looks[pr.stage])+'</div>':'<div class="notice">궁극 형태 · '+safeText(p.looks[4])+'</div>')+'<div class="skill-list" style="margin-top:14px"><div class="skill" style="--accent:'+el.color+'"><b>패시브 · '+p.weapon+'</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.skill+'</p></div><div class="skill"><b>궁극기 · '+p.ultimate.split(':')[0]+'</b><p>'+p.ultimate+'</p></div></div><div class="list-row"><span>전용 무기</span><strong>'+(equipped||'미장착')+'</strong></div><div class="inline-row" style="margin-top:12px"><button class="btn" data-action="evolve">진화 메뉴 열기</button><button class="btn ghost" data-action="choose-active" data-id="'+id+'">대표 파트너 설정</button></div></div></div>'
  );
 }
 function openPartnerMenu(){
@@ -190,7 +190,7 @@ function openCodex(){
 function openCodexDetail(id){
  const p=getPartner(id),owned=state.owned.includes(id),pr=owned?getProgress(id):{stage:0,level:0,xp:0,bond:0},el=getElement(id);
  const stageRows=p.forms.map((name,i)=>'<div class="evo-step '+(owned&&i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+name+'</div><div class="muted" style="margin-top:6px">'+p.looks[i]+'</div></div>').join('');
- openModal('BESTIARY ENTRY · '+el.name,p.species,el.name+' 속성 · '+p.role,
+ openModal('BESTIARY ENTRY · '+el.name,p.species,el.name+' 속성 · '+p.rarity+' · '+p.role,
  '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><span class="big-symbol">'+(owned?ICONS[id]:'◌')+'</span></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 지역을 탐험해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>액티브</b><p>'+p.skill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
 }
 function openEvolution(){
@@ -416,8 +416,9 @@ function buildEnvironment(){
   fieldMonsters.push({x,y,name:names[i%names.length],id:state.region+'-'+i,level:1+i%3,defeated:false,seed:i});
  }
 }
+const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
+const camera={x:player.x-window.innerWidth*.5,y:player.y-window.innerHeight*.52};
 buildEnvironment();
-const camera={x:player.x-window.innerWidth*.5,y:player.y-window.innerHeight*.52};const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
 const keys={};let joy={x:0,y:0,active:false};let lastFrame=0,worldTime=0,nearMonster=null;
 const particles=[];
 function resize(){
@@ -717,24 +718,24 @@ function interactField(){
 }
 let wildBattle=null;
 function startWildBattle(m){
- const element=getElement(),enemyElement=ELEMENTS.find(e=>e.id===getRegion().element)||ELEMENTS[0];
+ const element=getElement(),enemyElement=ELEMENTS.find(e=>e.id===(m.element||getRegion().element))||ELEMENTS[0];
  wildBattle={monster:m,enemyHp:90+m.level*30,playerHp:getStats().체력,enemyElement,turn:0};
  drawWildBattle('야생 몬스터가 나타났습니다.');
 }
 function drawWildBattle(message){
  if(!wildBattle)return;
- const m=wildBattle.monster,p=getPartner(),el=getElement(),adv=ADVANTAGE[p.element]===wildBattle.enemyElement.id,weak=ADVANTAGE[wildBattle.enemyElement.id]===p.element;
+ const m=wildBattle.monster,p=getPartner(),el=getElement(),mult=getElementMultiplier(p.element,wildBattle.enemyElement.id);
  openModal('FIELD ENCOUNTER','야생 전투',m.name+' · '+wildBattle.enemyElement.name+' 속성 · 위험도 '+m.level,
- '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 파트너</div><div class="hero-art" style="min-height:110px;--glow:'+el.color+'44"><span class="big-symbol">'+ICONS[state.active]+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.playerHp+' / '+getStats().체력+'</strong></div></div><div class="battle-side"><div class="muted">필드 몬스터</div><div class="hero-art" style="min-height:110px;--glow:'+wildBattle.enemyElement.color+'44"><span class="big-symbol">'+({ember:'♨',aqua:'❖',verdant:'❧',storm:'ϟ',terra:'⬡'}[state.region])+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.enemyHp+'</strong></div></div></div><div class="notice">속성 상성: '+(adv?'유리한 상성 · 피해 1.35배':weak?'불리한 상성 · 피해 0.75배':'일반 상성 · 피해 1.0배')+'. '+message+'</div><div class="inline-row"><button class="btn" data-action="wild-attack">일반 공격</button><button class="btn" data-action="wild-skill">속성 기술</button><button class="btn ghost" data-action="wild-run">후퇴</button></div>');
+ '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 파트너</div><div class="hero-art" style="min-height:110px;--glow:'+el.color+'44"><span class="big-symbol">'+ICONS[state.active]+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.playerHp+' / '+getStats().체력+'</strong></div></div><div class="battle-side"><div class="muted">필드 몬스터</div><div class="hero-art" style="min-height:110px;--glow:'+wildBattle.enemyElement.color+'44"><span class="big-symbol">'+({ember:'♨',aqua:'❖',verdant:'❧',storm:'ϟ',terra:'⬡'}[state.region])+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.enemyHp+'</strong></div></div></div><div class="notice">속성 상성: '+(mult>1?'유리한 상성 · 피해 1.35배':mult<1?'불리한 상성 · 피해 0.75배':'일반 상성 · 피해 1.0배')+'. '+message+'</div><div class="inline-row"><button class="btn" data-action="wild-attack">일반 공격</button><button class="btn" data-action="wild-skill">속성 기술</button><button class="btn ghost" data-action="wild-run">후퇴</button></div>');
 }
 function wildAttack(skill){
  if(!wildBattle)return;
- const p=getPartner(),adv=ADVANTAGE[p.element]===wildBattle.enemyElement.id,weak=ADVANTAGE[wildBattle.enemyElement.id]===p.element;
- let dmg=skill?38:25;if(adv)dmg*=1.35;if(weak)dmg*=.75;
+ const p=getPartner();
+ let dmg=(skill?38:25)*getElementMultiplier(p.element,wildBattle.enemyElement.id);
  wildBattle.enemyHp=Math.max(0,wildBattle.enemyHp-Math.round(dmg));wildBattle.turn++;
  if(wildBattle.enemyHp<=0){wildVictory();return;}
  let received=12+wildBattle.monster.level*3;
- if(ADVANTAGE[wildBattle.enemyElement.id]===p.element)received*=1.35;
+ received*=getElementMultiplier(wildBattle.enemyElement.id,p.element);
  wildBattle.playerHp-=Math.round(received);
  if(wildBattle.playerHp<=0){wildBattle=null;openModal('FIELD RETREAT','전투에서 후퇴','파트너가 안전한 곳으로 물러났습니다. 체력을 회복하고 다시 도전하세요.','<div class="hero-art"><span class="big-symbol">✧</span></div><button class="btn" data-action="close">필드로 돌아가기</button>');return;}
  drawWildBattle(skill?'속성 기술을 적중시켰습니다.':'공격을 적중시켰습니다.');
