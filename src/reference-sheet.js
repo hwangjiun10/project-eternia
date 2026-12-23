@@ -3,7 +3,7 @@
 const rows = {
  ashcat:[0,30,510,140], emberbird:[0,142,510,262], magma:[0,264,510,383],
  droplet:[0,408,510,502], coralserpent:[0,505,510,620], mistjelly:[0,623,510,732],
- mossdeer:[520,29,1018,142], flowerowl:[520,144,1018,263], mushroom:[520,265,1018,383],
+ mossdeer:[520,265,1018,383], flowerowl:[520,385,1018,504], mushroom:[520,506,1018,620],
  thunderwolf:[1027,29,1536,141], thunderbird:[1027,143,1536,262], magbeetle:[1027,264,1536,383],
  rockboar:[1027,492,1536,619], claygolem:[1027,621,1536,732], crystalfox:[1027,734,1536,838]
 };
