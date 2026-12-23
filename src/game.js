@@ -632,9 +632,9 @@ function stepPractice(dt){
  }
  const safe=clampToTerritory(hero,'ally');hero.x=safe.x;hero.y=safe.y;
  // Enemy partner tracks the player's horizontal position but remains in its own territory.
- const enemyTargetX=Math.min(.94,Math.max(.06,hero.x));
+ const enemyTargetX=Math.min(.94,Math.max(.06,hero.x+Math.sin(p.time*1.7)*.075));
  enemyHero.x+=Math.sign(enemyTargetX-enemyHero.x)*Math.min(Math.abs(enemyTargetX-enemyHero.x),enemyHero.speed*dt*.66);
- enemyHero.y=Math.min(.43,Math.max(.13,enemyHero.y));
+ enemyHero.y=Math.min(.40,Math.max(.12,.19+Math.sin(p.time*1.05)*.055));
  hero.walkPhase+=dt*10;enemyHero.walkPhase+=dt*8;hero.attackFlash=Math.max(0,hero.attackFlash-dt);hero.hitFlash=Math.max(0,hero.hitFlash-dt);hero.skillPose=Math.max(0,hero.skillPose-dt);
  enemyHero.attackFlash=Math.max(0,enemyHero.attackFlash-dt);enemyHero.hitFlash=Math.max(0,enemyHero.hitFlash-dt);enemyHero.skillPose=Math.max(0,enemyHero.skillPose-dt);
  if(Math.abs(hero.x-enemyHero.x)<.34){
@@ -1190,7 +1190,11 @@ function drawBattleScene(w,h,time,p){
    ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#e7fbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(px,py,48+Math.sin(time*9)*3,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
   if(fighter.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(.7,fighter.hitFlash*2);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,43,0,Math.PI*2);ctx.fill();ctx.restore();}
-  ctx.save();drawCreature(fighter.partnerId,fighter.stage,px,py,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');ctx.restore();
+  ctx.save();
+  if(side==='enemy')ctx.scale(-1,1);
+  if(fighter.attackFlash>0){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=4;ctx.shadowColor=el.color;ctx.shadowBlur=16;ctx.globalAlpha=Math.min(1,fighter.attackFlash*3);ctx.beginPath();ctx.arc(0,0,59,-.9,.75);ctx.stroke();ctx.restore();}
+  drawCreature(fighter.partnerId,fighter.stage,px,py,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');
+  ctx.restore();
   const bw=70,bx=px-bw/2,by=py+51;
   roundedRect(ctx,bx,by,bw,7,4,'#071420ed','#ffffff55',1);roundedRect(ctx,bx+1,by+1,(bw-2)*Math.max(0,fighter.hp/fighter.maxHp),5,3,side==='ally'?el.color:el.color);
   ctx.save();ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#020812';ctx.shadowBlur=6;ctx.fillText(fighter.name,px,by+18);ctx.font='800 7px system-ui';ctx.fillStyle=el.color;ctx.fillText(side==='ally'?'MY PARTNER':'RIVAL PARTNER',px,by+28);ctx.restore();
@@ -1215,6 +1219,11 @@ function drawBattleScene(w,h,time,p){
   ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.stroke();
   if(effect.type==='guard'||effect.type==='heal'){ctx.beginPath();ctx.arc(px,py,radius*.58,0,Math.PI*2);ctx.stroke();}
   if(effect.type==='spell'||effect.type==='impact'||effect.type==='hit'){for(let k=0;k<5;k++)drawSpark(ctx,px+Math.cos(k*1.256+time*3)*radius,py+Math.sin(k*1.256+time*3)*radius,4,color);}
+  if(effect.element==='fire'){drawFlame(ctx,px-radius*.55,py-radius*.25,8,color,'#fff0b8');drawFlame(ctx,px+radius*.52,py+radius*.18,7,color,'#fff0b8');}
+  else if(effect.element==='water'){ctx.strokeStyle='#d8fbff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(px,py,radius*.7,radius*.33,time*2,0,Math.PI*2);ctx.stroke();}
+  else if(effect.element==='grass'){drawLeaf(ctx,px-radius*.45,py-radius*.3,.65,color,-.8);drawLeaf(ctx,px+radius*.45,py+radius*.25,.65,'#e3ffc2',.8);}
+  else if(effect.element==='lightning'){ctx.strokeStyle='#f4eaff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px-radius*.35,py-radius*.45);ctx.lineTo(px+radius*.05,py-radius*.08);ctx.lineTo(px-radius*.12,py+radius*.08);ctx.lineTo(px+radius*.38,py+radius*.45);ctx.stroke();}
+  else if(effect.element==='earth'){drawCrystal(ctx,px-radius*.42,py+radius*.12,8,color);drawCrystal(ctx,px+radius*.4,py-radius*.15,9,'#ffe8bd');}
   ctx.restore();
  }
  const gloss=ctx.createLinearGradient(left,top,left,bottom);gloss.addColorStop(0,'#ffffff15');gloss.addColorStop(.2,'#ffffff04');gloss.addColorStop(.52,'#ffffff00');gloss.addColorStop(1,'#01090f35');
@@ -1272,7 +1281,7 @@ document.addEventListener('pointerdown',e=>{
  const cardNode=e.target.closest('.arena-card');
  if(!cardNode||cardNode.disabled||!practice||!practice.active)return;
  cardPointerState={id:cardNode.dataset.id,startX:e.clientX,startY:e.clientY,dragging:false};
- practice.selectedCard=cardPointerState.id;renderBattleHand();
+ practice.selectedCard=cardPointerState.id;document.querySelectorAll('.arena-card').forEach(node=>node.classList.toggle('selected',node.dataset.id===practice.selectedCard));
 });
 document.addEventListener('pointermove',e=>{
  if(!cardPointerState)return;
@@ -1280,6 +1289,7 @@ document.addEventListener('pointermove',e=>{
  const ghost=$('#battle-drag-ghost');
  if(ghost&&cardPointerState.dragging){ghost.textContent=CARDS.find(card=>card.id===cardPointerState.id)?.name||'SKILL';ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';ghost.classList.add('visible');}
 });
+document.addEventListener('pointercancel',()=>{cardPointerState=null;const ghost=$('#battle-drag-ghost');if(ghost)ghost.classList.remove('visible');});
 document.addEventListener('pointerup',e=>{
  if(!cardPointerState)return;
  const dragged=cardPointerState.dragging,id=cardPointerState.id;cardPointerState=null;
