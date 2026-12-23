@@ -402,24 +402,33 @@ function finishPractice(){
 }
 function leavePractice(){stopPractice();openBattle();}
 
-const envProps=[],fieldMonsters=[];
+const envProps=[],fieldMonsters=[],fieldObjects=[];
 function randomFrom(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function buildEnvironment(){
- envProps.length=0;fieldMonsters.length=0;
- for(let i=0;i<95;i++){
-  const x=120+randomFrom(i+13)*3400,y=140+randomFrom(i+102)*2300;
-  envProps.push({x,y,size:22+randomFrom(i+250)*40,kind:randomFrom(i+800)});
+ envProps.length=0;fieldMonsters.length=0;fieldObjects.length=0;
+ for(let i=0;i<125;i++){
+  const x=100+randomFrom(i+13)*3400,y=120+randomFrom(i+102)*2300;
+  envProps.push({x,y,size:22+randomFrom(i+250)*52,kind:randomFrom(i+800)});
  }
  const names=REGION_MONSTERS[state.region]||REGION_MONSTERS.verdant;
- for(let i=0;i<10;i++){
-  const x=250+randomFrom(i+17)*3200,y=180+randomFrom(i+49)*2100;
-  fieldMonsters.push({x,y,name:names[i%names.length],id:state.region+'-'+i,level:1+i%3,defeated:false,seed:i});
+ for(let i=0;i<13;i++){
+  const x=220+randomFrom(i+17)*3260,y=170+randomFrom(i+49)*2150;
+  const elite=i%6===0;
+  fieldMonsters.push({x,y,name:names[i%names.length],id:state.region+'-'+i,level:elite?4:1+i%3,rank:elite?'정예':'일반',element:getRegion().element,variant:i%3,defeated:false,seed:i});
+ }
+ const resourceNames={
+  ember:{ore:'화염 광석',herb:'불씨 약초'},aqua:{ore:'해류 수정',herb:'산호 약초'},
+  verdant:{ore:'생명 광석',herb:'달빛 버섯'},storm:{ore:'뇌전 결정',herb:'폭풍 이끼'},
+  terra:{ore:'대지 수정',herb:'바위꽃'}
+ };
+ for(let i=0;i<23;i++){
+  const x=170+randomFrom(i+617)*3260,y=180+randomFrom(i+731)*2140;
+  const kind=i%7===0?'chest':i%2===0?'ore':'herb';
+  fieldObjects.push({id:state.region+'-node-'+i,x,y,kind,name:kind==='chest'?'고대 보물상자':kind==='ore'?resourceNames[state.region].ore:resourceNames[state.region].herb,collected:false,seed:i});
  }
 }
-const player={x:state.position.x||1780,y:state.position.y||1380,fx:(state.position.x||1780)-65,fy:(state.position.y||1380)+28,phase:0};
-const camera={x:player.x-window.innerWidth*.5,y:player.y-window.innerHeight*.52};
 buildEnvironment();
-const keys={};let joy={x:0,y:0,active:false};let lastFrame=0,worldTime=0,nearMonster=null;
+const keys={};let joy={x:0,y:0,active:false};let lastFrame=0,worldTime=0,nearMonster=null,nearObject=null;
 const particles=[];
 function resize(){
  const d=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;
@@ -574,18 +583,48 @@ function drawAdventurer(x,y,phase){
  ctx.restore();
 }
 function drawMonster(m,x,y,phase){
- const el=ELEMENTS.find(e=>e.id===getRegion().element)||ELEMENTS[0];
+ const region=getRegion().id;
+ const el=ELEMENTS.find(e=>e.id===m.element)||getElement();
  ctx.save();ctx.translate(x,y+Math.sin(phase*3+m.seed)*3);
- ellipse(ctx,0,15,20,6,'#06111c77');
- if(getRegion().id==='ember'){ellipse(ctx,0,0,18,17,'#8e4f45','#ffb65f',2);for(let i=0;i<3;i++)drawFlame(ctx,-10+i*10,-15,8,'#ff944e','#ffd06b');}
- else if(getRegion().id==='aqua'){ellipse(ctx,0,1,18,18,'#5cb8d0','#d1f7ff',2);ellipse(ctx,-7,-4,3,4,'#163755');ellipse(ctx,7,-4,3,4,'#163755');}
- else if(getRegion().id==='verdant'){ellipse(ctx,0,1,18,17,'#6a9d65','#d0e7a9',2);for(let i=0;i<3;i++)drawLeaf(ctx,-12+i*12,-16,.45,'#a4d77d',-.5);}
- else if(getRegion().id==='storm'){ellipse(ctx,0,1,17,18,'#786cb5','#ddd2ff',2);drawSpark(ctx,-10,-12,7,'#e3e0ff');drawSpark(ctx,12,6,5,'#e3e0ff');}
- else{ellipse(ctx,0,1,19,17,'#897b6f','#f0d5aa',2);drawCrystal(ctx,0,-17,12,'#d8b2ff');}
+ if(m.rank==='정예'){ctx.shadowColor=el.color;ctx.shadowBlur=18;}
+ ellipse(ctx,0,15,22,7,'#06111c88');
+ if(region==='ember'){
+  if(m.variant===0){ellipse(ctx,0,1,18,17,'#8e4f45','#ffb65f',2);for(let i=0;i<4;i++)drawFlame(ctx,-13+i*9,-15,8,'#ff944e','#ffd06b');}
+  else if(m.variant===1){ellipse(ctx,0,4,23,15,'#704b43','#ffc06c',2);ellipse(ctx,0,-4,18,13,'#ad5941','#ffd58a',2);for(let i=0;i<3;i++)drawFlame(ctx,-14+i*14,-18,8,'#ff9b49','#ffe08b');}
+  else{ellipse(ctx,0,3,22,20,'#5b4b4d','#f2a35e',3);drawCrystal(ctx,-12,-12,13,'#c77b67');drawCrystal(ctx,10,-14,15,'#ff9c4e');}
+ }else if(region==='aqua'){
+  if(m.variant===0){ellipse(ctx,0,1,18,18,'#5cb8d0','#d1f7ff',2);ellipse(ctx,-7,-4,3,4,'#163755');ellipse(ctx,7,-4,3,4,'#163755');}
+  else if(m.variant===1){ctx.strokeStyle='#72d9e9';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-22,12);ctx.quadraticCurveTo(0,-20,23,9);ctx.stroke();ellipse(ctx,18,-8,10,9,'#70d4e2','#e2ffff',2);for(let i=0;i<3;i++)drawLeaf(ctx,-12+i*12,1,.4,'#ffadbd',-.4);}
+  else{ellipse(ctx,0,-3,20,17,'#7bcbd8','#e0ffff',2);for(let i=0;i<5;i++){ctx.strokeStyle='#a7efff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15+i*7,9);ctx.quadraticCurveTo(-25+i*9,25,-15+i*7,33);ctx.stroke();}}
+ }else if(region==='verdant'){
+  if(m.variant===0){ellipse(ctx,0,1,18,17,'#6a9d65','#d0e7a9',2);for(let i=0;i<3;i++)drawLeaf(ctx,-12+i*12,-16,.45,'#a4d77d',-.5);}
+  else if(m.variant===1){ellipse(ctx,0,5,22,14,'#7e9561','#d8e5a7',2);for(let i=0;i<4;i++)drawLeaf(ctx,-18+i*12,-10,.5,'#8dce79',-.7+i*.4);}
+  else{roundedRect(ctx,-17,-9,34,25,8,'#7d6550','#b6d48a',2);ellipse(ctx,0,-13,20,11,'#ae6b65','#f1c2aa',2);for(let i=0;i<4;i++)ellipse(ctx,-12+i*8,-15,3,4,'#f5e3bb');}
+ }else if(region==='storm'){
+  if(m.variant===0){ellipse(ctx,0,1,17,18,'#786cb5','#ddd2ff',2);drawSpark(ctx,-10,-12,7,'#e3e0ff');drawSpark(ctx,12,6,5,'#e3e0ff');}
+  else if(m.variant===1){poly(ctx,[[-20,9],[-9,-20],[2,-7],[15,-27],[22,12]],'#6462a3','#d8d1ff',2);drawSpark(ctx,0,-8,10,'#fff0a6');}
+  else{ellipse(ctx,0,0,22,19,'#514c86','#c8baff',2);for(let i=0;i<5;i++)drawSpark(ctx,-18+i*9,-20-(i%2)*5,5,'#d4c8ff');}
+ }else{
+  if(m.variant===0){ellipse(ctx,0,1,19,17,'#897b6f','#f0d5aa',2);drawCrystal(ctx,0,-17,12,'#d8b2ff');}
+  else if(m.variant===1){ellipse(ctx,0,5,24,15,'#8c7761','#e3c295',2);drawCrystal(ctx,-13,-15,14,'#b99ada');drawCrystal(ctx,12,-17,17,'#d9c0ff');}
+  else{roundedRect(ctx,-19,-13,38,30,7,'#74675e','#e1c8a2',2);for(let i=0;i<3;i++)drawCrystal(ctx,-14+i*14,-24-(i%2)*4,13,'#c2a4e8');}
+ }
  ellipse(ctx,-6,-1,2.5,3,'#1d2a41');ellipse(ctx,6,-1,2.5,3,'#1d2a41');
+ ctx.shadowBlur=0;ctx.textAlign='center';ctx.font=m.rank==='정예'?'bold 10px sans-serif':'9px sans-serif';ctx.fillStyle=m.rank==='정예'?'#ffe0a0':'#eff5e9';ctx.shadowColor='#071323';ctx.shadowBlur=4;ctx.fillText((m.rank==='정예'?'◆ ':'')+m.name,0,-34);
  ctx.restore();
 }
-function drawTree(x,y,size,region){
+function drawFieldObject(obj,phase){
+ ctx.save();ctx.translate(obj.x,obj.y+Math.sin(phase*2+obj.seed)*2);
+ const pulse=.75+Math.sin(phase*3+obj.seed)*.12;
+ ctx.shadowColor=obj.kind==='chest'?'#ffd98a':obj.kind==='ore'?'#b5a2ff':'#9fe3a1';ctx.shadowBlur=13*pulse;
+ ellipse(ctx,0,12,21,6,'#06111c77');
+ if(obj.kind==='ore'){drawCrystal(ctx,-5,-3,19,obj.seed%2?'#9e93dc':'#b2e8ed');drawCrystal(ctx,9,1,13,'#e5c5ff');}
+ else if(obj.kind==='herb'){drawLeaf(ctx,-12,2,.8,'#8ccc73',-.6);drawLeaf(ctx,0,-9,.9,'#b4e88d',.3);drawLeaf(ctx,11,3,.7,'#68b878',-.4);drawSpark(ctx,0,-19,4,'#e9ffd3');}
+ else{roundedRect(ctx,-18,-12,36,25,5,'#876344','#f4d391',2);roundedRect(ctx,-4,-12,8,25,2,'#d9b773','#fff0ba',1);drawSpark(ctx,0,-19,7,'#ffe7a0');}
+ ctx.shadowBlur=0;ctx.textAlign='center';ctx.font='10px sans-serif';ctx.fillStyle='#fff3d4';ctx.shadowColor='#09111d';ctx.shadowBlur=5;ctx.fillText(obj.name,0,-28);
+ ctx.restore();
+}
+function drawTree(function drawTree(x,y,size,region){
  ctx.save();ctx.translate(x,y);
  if(region==='verdant'||region==='ember'){
   roundedRect(ctx,-5,-size*.2,10,size*.7,4,region==='verdant'?'#604936':'#4c3838');
@@ -646,7 +685,28 @@ function nearestFieldMonster(){
  for(const m of fieldMonsters){if(m.defeated)continue;const d=Math.hypot(m.x-player.x,m.y-player.y);if(d<dist){best=m;dist=d;}}
  return best;
 }
-function drawWorld(ms){
+function nearestFieldObject(){
+ let best=null,dist=155;
+ for(const obj of fieldObjects){if(obj.collected)continue;const d=Math.hypot(obj.x-player.x,obj.y-player.y);if(d<dist){best=obj;dist=d;}}
+ return best;
+}
+function collectFieldObject(obj){
+ if(!obj||obj.collected)return;
+ obj.collected=true;state.quests.collect++;
+ let reward='';
+ if(obj.kind==='ore'){
+  const key=getStoneKey(getRegion().element);state.items[key]=(state.items[key]||0)+1;state.player.coins+=18;reward='속성 성장석 +1 · 코인 +18';
+ }else if(obj.kind==='herb'){
+  const item=Math.random()<.55?'bond':'exp';state.items[item]=(state.items[item]||0)+1;reward=(ITEMS.find(v=>v.id===item)?.name||item)+' +1';
+ }else{
+  const coins=65+Math.floor(Math.random()*46),gems=3+Math.floor(Math.random()*5);
+  state.player.coins+=coins;state.player.gems+=gems;
+  if(Math.random()<.6){const key=getStoneKey(getRegion().element);state.items[key]=(state.items[key]||0)+1;reward='코인 +'+coins+' · 보석 +'+gems+' · 성장석 +1';}
+  else reward='코인 +'+coins+' · 보석 +'+gems;
+ }
+ save();updateHud();toast(obj.name+' 획득! '+reward);
+}
+function drawWorld(ms){function drawWorld(ms){
  const w=window.innerWidth,h=window.innerHeight,d=Math.min(window.devicePixelRatio||1,2);
  ctx.setTransform(d,0,0,d,0,0);
  const dt=Math.min(.05,(ms-lastFrame)/1000||0);lastFrame=ms;worldTime+=dt;
@@ -669,14 +729,17 @@ function drawWorld(ms){
   // Ground paths and ambient runes.
   ctx.globalAlpha=.13;ctx.strokeStyle=getElement().color;ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(350,1450);ctx.bezierCurveTo(950,1100,1220,1690,1850,1390);ctx.bezierCurveTo(2380,1080,2750,1600,3350,1200);ctx.stroke();ctx.globalAlpha=1;
   for(const m of fieldMonsters){if(m.defeated)continue;drawMonster(m,m.x,m.y,worldTime);}
+  for(const obj of fieldObjects){if(!obj.collected)drawFieldObject(obj,worldTime);}
   drawCreature(state.active,getProgress().stage,player.fx,player.fy,1.08,worldTime);
   drawAdventurer(player.x,player.y,worldTime);
   ctx.restore();
-  nearMonster=nearestFieldMonster();
-  const visible=!!nearMonster;
+  nearMonster=nearestFieldMonster();nearObject=nearestFieldObject();
+  const md=nearMonster?Math.hypot(nearMonster.x-player.x,nearMonster.y-player.y):Infinity;
+  const od=nearObject?Math.hypot(nearObject.x-player.x,nearObject.y-player.y):Infinity;
+  const visible=!!nearMonster||!!nearObject;
   $('#interact').style.display=visible?'block':'none';
-  $('#interact').textContent=visible?'⚔ '+nearMonster.name+' 도전':'';
-  if(visible)$('#interact').title='필드 몬스터와 전투';
+  $('#interact').textContent=visible?(od<md?'✧ '+nearObject.name+' 채집':'⚔ '+nearMonster.name+' 도전'):'';
+  if(visible)$('#interact').title=od<md?'필드 자원 채집':'필드 몬스터와 전투';
  }else{$('#interact').style.display='none';}
  // Evolution particles.
  for(let i=particles.length-1;i>=0;i--){
@@ -712,11 +775,14 @@ $('#interact').addEventListener('click',interactField);
 
 function interactField(){
  if(!state.started)return;
- const m=nearMonster||nearestFieldMonster();
- if(!m){toast('주변에 상호작용할 대상이 없습니다.');return;}
+ const m=nearMonster||nearestFieldMonster(),obj=nearObject||nearestFieldObject();
+ const md=m?Math.hypot(m.x-player.x,m.y-player.y):Infinity;
+ const od=obj?Math.hypot(obj.x-player.x,obj.y-player.y):Infinity;
+ if(obj&&od<md){collectFieldObject(obj);return;}
+ if(!m){toast('주변에 몬스터나 채집할 자원이 없습니다.');return;}
  startWildBattle(m);
 }
-let wildBattle=null;
+let wildBattle=null;let wildBattle=null;
 function startWildBattle(m){
  const element=getElement(),enemyElement=ELEMENTS.find(e=>e.id===(m.element||getRegion().element))||ELEMENTS[0];
  wildBattle={monster:m,enemyHp:90+m.level*30,playerHp:getStats().체력,enemyElement,turn:0};
