@@ -487,10 +487,12 @@ function createBattleFighter(partnerId,stage,side,x,y){
 }
 function addCombatEffect(type,x,y,element,radius=.14,life=.7){
  if(!practice)return;
+ if(practice.effects.length>=28)practice.effects.shift();
  practice.effects.push({type,x,y,element,radius,life,maxLife:life,seed:Math.random()*10});
 }
 function launchBattleProjectile(from,to,element,damage,side,speed=.78,kind='shot'){
  if(!practice)return;
+ if(practice.projectiles.length>=24)practice.projectiles.shift();
  practice.projectiles.push({x:from.x,y:from.y,targetX:to.x,targetY:to.y,element,damage,side,speed,kind,life:0,maxLife:Math.max(.18,Math.abs(to.y-from.y)/speed),seed:Math.random()*10});
 }
 function applyHit(target,damage,sourceElement){
@@ -528,14 +530,9 @@ function fireFighterAttack(attacker,target,side){
 function beginTimedMatch(){
  if(!practice||practice.ended)return;
  practice.countdown=false;practice.active=true;
+ simulationAccumulator=0;lastHudPaint=0;lastFrame=0;
  const overlay=$('#match-countdown');if(overlay)overlay.classList.add('hidden');
  syncArenaDropBounds();updatePracticeHud();
- practiceTimer=setInterval(()=>{
-  if(!practice||!practice.active)return;
-  stepPractice(.1);
-  if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=180){finishPractice();return;}
-  updatePracticeHud();
- },100);
 }
 function runMatchCountdown(){
  const overlay=$('#match-countdown'),number=$('#countdown-number');
@@ -665,8 +662,7 @@ function stepPractice(dt){
   p.enemyUnits.push({name:enemy.forms[stage-1],partnerId:enemy.id,stage,icon:ICONS[enemy.id],element:enemy.element,
    x:Math.random()<.5?.34:.66,y:.08,hp:maxHp,maxHp,dps:20+stage*5,speed:.13,baseDamage:45+stage*10,walkPhase:Math.random()*6,attackFlash:0,side:'enemy'});
  }
- const all=[...p.allyUnits,...p.enemyUnits];
- for(const unit of all){
+ for(const unit of p.allyUnits.concat(p.enemyUnits)){
   const opposing=unit.side==='ally'?p.enemyUnits:p.allyUnits;
   const dir=unit.side==='ally'?-1:1,baseY=unit.side==='ally'?.045:.955;
   unit.walkPhase+=dt*8;unit.attackFlash=Math.max(0,(unit.attackFlash||0)-dt);
@@ -818,9 +814,10 @@ function returnToLobby(){
  setupTitle();updateHud();
 }
 function leavePractice(){returnToLobby();}
-let lastFrame=0,worldTime=0;
+let lastFrame=0,worldTime=0,lastRender=0,lastHudPaint=0,simulationAccumulator=0;
+const TARGET_FRAME_MS=1000/30,FIXED_STEP=1/30;
 function resize(){
- const d=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;
+ const d=Math.min(window.devicePixelRatio||1,window.innerWidth<900?1.35:1.5),w=window.innerWidth,h=window.innerHeight;
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.filter='contrast(1.055) saturate(1.035)';
  ctx.setTransform(d,0,0,d,0,0);
@@ -885,10 +882,11 @@ function drawPartnerOrnaments(id,stage,el,phase){
 }
 function renderPartnerPreviews(root=document){
  const nodes=root.querySelectorAll('canvas.partner-preview'),oldCtx=ctx;
+ const ratio=Math.min(window.devicePixelRatio||1,1.5);
  for(const node of nodes){
   const id=node.dataset.partner;
   if(!PARTNERS.some(p=>p.id===id))continue;
-  const rect=node.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,2);
+  const rect=node.getBoundingClientRect();
   const w=Math.max(1,Math.round((rect.width||Number(node.width)||140)*ratio));
   const h=Math.max(1,Math.round((rect.height||Number(node.height)||100)*ratio));
   node.width=w;node.height=h;
@@ -1253,12 +1251,30 @@ function drawBattleScene(w,h,time,p){
  ctx.restore();
 }
 function drawWorld(ms){
- const w=window.innerWidth,h=window.innerHeight,d=Math.min(window.devicePixelRatio||1,2);
- ctx.setTransform(d,0,0,d,0,0);
- const dt=Math.min(.05,(ms-lastFrame)/1000||0);lastFrame=ms;worldTime+=dt;
- if(!$('#title-screen').classList.contains('hidden'))drawLobbyScene(w,h,worldTime);
- else if(practice)drawBattleScene(w,h,worldTime,practice);
- else{ctx.fillStyle='#081323';ctx.fillRect(0,0,w,h);}
+ if(document.hidden){lastFrame=ms;lastRender=ms;requestAnimationFrame(drawWorld);return;}
+ if(lastRender&&ms-lastRender<TARGET_FRAME_MS-1){requestAnimationFrame(drawWorld);return;}
+ const w=window.innerWidth,h=window.innerHeight;
+ const d=Math.min(window.devicePixelRatio||1,w<900?1.35:1.5);
+ const dt=lastFrame?Math.min(.05,Math.max(0,(ms-lastFrame)/1000)):FIXED_STEP;
+ lastFrame=ms;lastRender=ms;worldTime+=dt;
+ // One 30fps simulation tick per rendered frame avoids the old 10fps movement stutter.
+ if(practice&&practice.active){
+  simulationAccumulator=Math.min(simulationAccumulator+dt,.1);
+  while(simulationAccumulator>=FIXED_STEP){
+   stepPractice(FIXED_STEP);simulationAccumulator-=FIXED_STEP;
+  }
+  if(practice&&(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=180)){
+   finishPractice();
+  }
+  if(practice&&ms-lastHudPaint>=120){lastHudPaint=ms;updatePracticeHud();}
+ }
+ const intro=$('#intro-screen');
+ if(!intro||intro.classList.contains('hidden')){
+  ctx.setTransform(d,0,0,d,0,0);
+  if(!$('#title-screen').classList.contains('hidden'))drawLobbyScene(w,h,worldTime);
+  else if(practice)drawBattleScene(w,h,worldTime,practice);
+  else{ctx.fillStyle='#081323';ctx.fillRect(0,0,w,h);}
+ }
  requestAnimationFrame(drawWorld);
 }
 function modalPracticeBlocked(){return practice&&practice.active;}
@@ -1385,24 +1401,29 @@ function queuePartnerArtRefresh(){
 }
 function preloadReferenceSheet(){
  const sheet=new Image();
+ sheet.decoding='async';
  sheet.onload=()=>{
-  try{
-   let extracted=0;
-   for(const partner of PARTNERS)for(let stage=1;stage<=5;stage++){
-    const sprite=extractPartner(sheet,partner.id,stage);
-    if(sprite){PARTNER_ART[partner.id+'-'+stage]=sprite;extracted++;}
+  const jobs=PARTNERS.flatMap(partner=>Array.from({length:5},(_,index)=>({id:partner.id,stage:index+1})));
+  let cursor=0;
+  const processBatch=()=>{
+   try{
+    const stop=Math.min(cursor+3,jobs.length);
+    for(;cursor<stop;cursor++){
+     const job=jobs[cursor],sprite=extractPartner(sheet,job.id,job.stage);
+     if(sprite)PARTNER_ART[job.id+'-'+job.stage]=sprite;
+    }
+    if(cursor<jobs.length){setTimeout(processBatch,0);return;}
+    const extracted=Object.keys(PARTNER_ART).filter(key=>/-(1|2|3|4|5)$/.test(key)).length;
+    if(extracted!==PARTNERS.length*5)throw new Error('캐릭터 이미지 '+extracted+'/'+(PARTNERS.length*5)+'개만 준비되었습니다.');
+    partnerSheetReady=true;queuePartnerArtRefresh();
+   }catch(error){
+    partnerSheetFailed=true;reportRuntimeIssue(error?.message||'캐릭터 이미지를 준비하지 못했습니다.');
    }
-   const expected=PARTNERS.length*5;
-   if(extracted!==expected)throw new Error('캐릭터 이미지 '+extracted+'/'+expected+'개만 준비되었습니다.');
-   partnerSheetReady=true;
-   queuePartnerArtRefresh();
-  }catch(error){
-   partnerSheetFailed=true;
-   reportRuntimeIssue(error?.message||'캐릭터 이미지를 준비하지 못했습니다.');
-  }
+  };
+  setTimeout(processBatch,0);
  };
  sheet.onerror=()=>{partnerSheetFailed=true;reportRuntimeIssue('새 도감 이미지 파일을 불러오지 못했습니다. 네트워크를 확인하고 새로고침해 주세요.');};
- sheet.src=new URL('../assets/partners/reference-sheet.png?art=20261224-sharp2',import.meta.url).href;
+ sheet.src=new URL('../assets/partners/reference-sheet.png?art=major-refresh',import.meta.url).href;
 }
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
@@ -1419,7 +1440,7 @@ function initializeIntro(){
  const screen=$('#intro-screen'),button=$('#intro-start'),fill=$('#intro-progress-fill'),percent=$('#intro-percent');
  if(!screen||!button)return;
  document.body.classList.add('intro-open','lobby-open');
- const began=Date.now(),duration=5000;
+ const began=Date.now(),duration=3500;
  let finished=false;
  const refresh=()=>{
   const ratio=Math.min(1,(Date.now()-began)/duration);
@@ -1438,7 +1459,7 @@ function initializeIntro(){
  const timer=setInterval(refresh,100);
  refresh();
  // Do not let preview drawing prevent the start control from being wired.
- try{renderPartnerPreviews(screen);}catch(error){console.warn('Intro preview',error);}
+ // Keep the opening screen lightweight: no full-size evolved partner canvases here.
  button.addEventListener('click',()=>{
   if(partnerSheetFailed){location.reload();return;}
   if(button.disabled||!partnerSheetReady)return;
