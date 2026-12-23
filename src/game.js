@@ -243,15 +243,15 @@ function openPartnerMenu(){
   return '<button class="partner-tile '+(state.active===id?'selected':'')+'" data-action="partner-detail" data-id="'+id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>STAGE '+pr.stage+'</span></div><div class="tile-art"><canvas class="partner-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="140" height="100"></canvas></div><div class="tile-name">'+p.forms[pr.stage-1]+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
  }).join('');
  openModal('PARTNER ARCHIVE','파트너','함께 모험하는 파트너와 현재 성장 상태를 확인합니다.',
- '<div class="inline-row" style="justify-content:space-between;margin-bottom:14px"><span class="muted">보유 파트너 '+state.owned.length+' / 15</span><button class="btn ghost" data-action="codex">전체 도감 보기</button></div><div class="grid">'+(cards||'<div class="notice">아직 파트너가 없습니다. 첫 파트너를 선택해 주세요.</div>')+'</div>');
+ '<div class="inline-row" style="justify-content:space-between;margin-bottom:14px"><span class="muted">보유 파트너 '+state.owned.length+' / 12</span><button class="btn ghost" data-action="codex">전체 도감 보기</button></div><div class="grid">'+(cards||'<div class="notice">아직 파트너가 없습니다. 첫 파트너를 선택해 주세요.</div>')+'</div>');
 }
 function openCodex(){
  const tiles=PARTNERS.map(p=>{
   const owned=state.owned.includes(p.id),pr=owned?getProgress(p.id):null,el=getElement(p.id);
   return '<button class="partner-tile" data-action="codex-detail" data-id="'+p.id+'"><div class="tile-top"><span>'+el.icon+' '+el.name+'</span><span>'+(owned?'보유 · '+pr.stage+'/5':'미발견')+'</span></div><div class="tile-art"><canvas class="partner-preview '+(owned?'':'locked')+'" data-partner="'+p.id+'" data-stage="'+(owned?pr.stage:1)+'" width="140" height="100"></canvas></div><div class="tile-name">'+(owned?p.forms[pr.stage-1]:'미확인 파트너')+'</div><div class="tile-sub">'+p.species+' · '+p.role+'</div></button>';
  }).join('');
- openModal('BESTIARY · 15 SPECIES','파트너 도감','다섯 속성, 열다섯 종족의 다섯 단계 진화 경로를 확인합니다. 잠긴 파트너의 정보도 미리 볼 수 있습니다.',
- '<div class="inline-row" style="justify-content:space-between;margin-bottom:13px"><span class="muted">수집 '+state.owned.length+' / 15 종족 · 전체 진화 형태 75종</span><span class="muted">미발견은 실루엣으로 표시</span></div><div class="grid">'+tiles+'</div>');
+ openModal('BESTIARY · 12 SPECIES','파트너 도감','네 속성, 열두 종족의 다섯 단계 진화 경로를 확인합니다. 잠긴 파트너의 정보도 미리 볼 수 있습니다.',
+ '<div class="inline-row" style="justify-content:space-between;margin-bottom:13px"><span class="muted">수집 '+state.owned.length+' / 12 종족 · 전체 진화 형태 60종</span><span class="muted">미발견은 실루엣으로 표시</span></div><div class="grid">'+tiles+'</div>');
 }
 function openCodexDetail(id){
  const p=getPartner(id),owned=state.owned.includes(id),pr=owned?getProgress(id):{stage:0,level:0,xp:0,bond:0},el=getElement(id);
@@ -378,7 +378,7 @@ function openFriends(){
 }
 function openProfile(){
  openModal('TRAVELER PROFILE','모험가 정보','이 기기에 저장되는 로컬 프로필입니다.',
- '<div class="detail-layout"><div class="hero-art"><span class="big-symbol">✦</span></div><div><div class="list-row"><span>닉네임</span><strong>'+safeText(state.player.nickname)+'</strong></div><label class="muted" for="nickname-input">닉네임 변경</label><input id="nickname-input" maxlength="12" value="'+safeText(state.player.nickname)+'" style="display:block;width:100%;padding:10px;margin:8px 0;background:#ffffff0a;color:white;border:1px solid #ffffff33;border-radius:9px"><button class="btn" data-action="save-nickname">변경 저장</button><div class="list-row"><span>플레이어 레벨</span><strong>'+state.player.level+'</strong></div><div class="list-row"><span>승리 횟수</span><strong>'+state.player.wins+'</strong></div><div class="list-row"><span>보유 파트너</span><strong>'+state.owned.length+' / 15</strong></div></div></div>');
+ '<div class="detail-layout"><div class="hero-art"><span class="big-symbol">✦</span></div><div><div class="list-row"><span>닉네임</span><strong>'+safeText(state.player.nickname)+'</strong></div><label class="muted" for="nickname-input">닉네임 변경</label><input id="nickname-input" maxlength="12" value="'+safeText(state.player.nickname)+'" style="display:block;width:100%;padding:10px;margin:8px 0;background:#ffffff0a;color:white;border:1px solid #ffffff33;border-radius:9px"><button class="btn" data-action="save-nickname">변경 저장</button><div class="list-row"><span>플레이어 레벨</span><strong>'+state.player.level+'</strong></div><div class="list-row"><span>승리 횟수</span><strong>'+state.player.wins+'</strong></div><div class="list-row"><span>보유 파트너</span><strong>'+state.owned.length+' / 12</strong></div></div></div>');
 }
 function openElementGuide(){
  const rows=ELEMENTS.map(element=>{
