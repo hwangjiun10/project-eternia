@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check src/catalog.js && node --check src/evolution.js && node --check src/game-rules.js && node --check src/battle-rules.js && node --check src/weapons.js && node --check src/game.js && node --test"
+    "check": "node --check src/catalog.js && node --check src/evolution.js && node --check src/game-rules.js && node --check src/battle-rules.js && node --check src/weapons.js && node --check src/duel-rules.js && node --check src/game.js && node --test"
   }
 }
