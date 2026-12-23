@@ -36,7 +36,21 @@ export const PARTNERS = [
  p('crystalfox','earth','수정여우 계열','마법 및 지원형',['수정여우','보석여우','수정구미호','프리즘 여우','대지의 구미호'],['작은 여우와 이마의 수정 하나','두 갈래 꼬리와 귀의 수정 장식','세 갈래 꼬리와 보라색 결정 무늬','다섯 갈래 꼬리와 여러 색의 수정','아홉 갈래 수정 꼬리에서 빛의 파동을 방출하는 전설의 여우'],'프리즘 부적',['지원','공격','속도','체력'], '아군의 속성 기술 피해를 소폭 보정한다.','수정 파편을 곡선으로 발사한다.','프리즘 공명: 아군을 강화하고 적에게 다중 빛 파동을 방출한다.','반짝이는 광물을 모으지만 가장 아끼는 보물은 함께한 추억이다.')
 ];
 
+export const PARTNER_RARITY = {
+ ashcat:'희귀',emberbird:'영웅',magma:'희귀',
+ droplet:'희귀',coralserpent:'영웅',mistjelly:'고급',
+ mossdeer:'희귀',flowerowl:'영웅',mushroom:'고급',
+ thunderwolf:'희귀',thunderbird:'영웅',magbeetle:'희귀',
+ rockboar:'희귀',claygolem:'고급',crystalfox:'전설'
+};
+PARTNERS.forEach(partner => { partner.rarity = PARTNER_RARITY[partner.id] || '고급'; });
+
 export const ADVANTAGE = {fire:'grass',grass:'earth',earth:'lightning',lightning:'water',water:'fire'};
+export function getElementMultiplier(attacker, defender) {
+ if (ADVANTAGE[attacker] === defender) return 1.35;
+ if (ADVANTAGE[defender] === attacker) return 0.75;
+ return 1.0;
+}
 export const ITEMS = [
  {id:'exp',name:'경험치 결정',grade:'일반',desc:'파트너 경험치를 40 올린다.',icon:'✧'},
  {id:'firestone',name:'화염 성장석',grade:'희귀',desc:'불 속성 진화에 필요한 성장 재료.',icon:'◆'},
@@ -49,12 +63,22 @@ export const ITEMS = [
 ];
 
 export const CARDS = [
- {id:'summon',name:'파트너 소환',type:'소환',cost:3,element:'fire',desc:'선택한 파트너가 전장에 합류한다.'},
- {id:'flare',name:'화염 폭발',type:'공격',cost:3,element:'fire',desc:'범위에 화염 피해를 준다.'},
- {id:'tide',name:'회복의 물결',type:'회복',cost:3,element:'water',desc:'아군 유닛과 거점의 체력을 회복한다.'},
- {id:'vine',name:'덩굴 속박',type:'방해',cost:2,element:'grass',desc:'적 유닛의 이동을 잠시 늦춘다.'},
- {id:'storm',name:'연쇄 번개',type:'공격',cost:4,element:'lightning',desc:'가까운 적에게 연쇄 피해를 준다.'},
- {id:'wall',name:'암석 장벽',type:'방어',cost:3,element:'earth',desc:'전방에 피해를 막는 바위벽을 세운다.'},
- {id:'shield',name:'수정 방패',type:'방어',cost:2,element:'earth',desc:'아군에게 짧은 보호막을 부여한다.'},
- {id:'dash',name:'질풍 도약',type:'전술',cost:2,element:'lightning',desc:'아군 유닛의 이동과 공격 속도를 높인다.'}
+ {id:'summon',name:'파트너 소환',type:'소환',cost:3,element:'fire',rarity:'고급',effect:'summon',power:110,desc:'대표 파트너가 전장에 합류해 적 거점으로 진격한다.'},
+ {id:'flare',name:'화염 폭발',type:'범위 공격',cost:3,element:'fire',rarity:'희귀',effect:'damage',power:165,desc:'불꽃 폭발로 적 거점과 적 유닛에 피해를 준다.'},
+ {id:'tide',name:'회복의 물결',type:'회복',cost:3,element:'water',rarity:'희귀',effect:'heal',power:150,desc:'아군 거점과 아군 유닛을 회복한다.'},
+ {id:'vine',name:'덩굴 속박',type:'방해',cost:2,element:'grass',rarity:'고급',effect:'slowDamage',power:65,desc:'덩굴이 적의 전진을 늦추고 작은 피해를 준다.'},
+ {id:'storm',name:'연쇄 번개',type:'연쇄 공격',cost:4,element:'lightning',rarity:'영웅',effect:'damage',power:205,desc:'연쇄 번개가 적 전장에 큰 피해를 전달한다.'},
+ {id:'wall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:175,desc:'아군 거점 앞에 단단한 방어막을 세운다.'},
+ {id:'shield',name:'수정 방패',type:'보호막',cost:2,element:'earth',rarity:'고급',effect:'shield',power:125,desc:'아군 거점과 유닛에 수정 보호막을 부여한다.'},
+ {id:'dash',name:'질풍 도약',type:'전술',cost:2,element:'lightning',rarity:'일반',effect:'buff',power:1.25,desc:'아군 유닛의 이동과 공격 속도를 잠시 높인다.'},
+ {id:'summon_water',name:'해류 정령 소환',type:'소환',cost:4,element:'water',rarity:'영웅',effect:'summon',power:135,desc:'물 속성 파트너 또는 해류 정령을 소환한다.'},
+ {id:'summon_grass',name:'숲의 수호자 소환',type:'소환',cost:3,element:'grass',rarity:'희귀',effect:'summon',power:125,desc:'풀 속성 파트너 또는 숲의 수호자를 소환한다.'},
+ {id:'summon_lightning',name:'뇌전 추적자 소환',type:'소환',cost:4,element:'lightning',rarity:'영웅',effect:'summon',power:120,desc:'번개 속성 파트너 또는 뇌전 추적자를 소환한다.'},
+ {id:'summon_earth',name:'대지 골렘 소환',type:'소환',cost:4,element:'earth',rarity:'희귀',effect:'summon',power:175,desc:'땅 속성 파트너 또는 대지 골렘을 소환한다.'},
+ {id:'lavafield',name:'용암 지대',type:'지형 생성',cost:5,element:'fire',rarity:'전설',effect:'damage',power:255,desc:'전장에 용암 균열을 만들어 강력한 지속 피해를 준다.'},
+ {id:'frostwave',name:'빙결 파동',type:'방해',cost:3,element:'water',rarity:'고급',effect:'slowDamage',power:95,desc:'차가운 해류가 적의 이동을 늦추고 피해를 준다.'},
+ {id:'bloom',name:'자연 회복',type:'회복',cost:4,element:'grass',rarity:'희귀',effect:'heal',power:235,desc:'자연의 힘으로 아군 거점을 크게 회복한다.'},
+ {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:125,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
+ {id:'earthquake',name:'대지진',type:'범위 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:250,desc:'전장 전체에 지진을 일으켜 적 거점을 강타한다.'},
+ {id:'electricwall',name:'전기 장벽',type:'방어',cost:3,element:'lightning',rarity:'희귀',effect:'shield',power:150,desc:'전류 장벽이 적의 진격을 막고 아군을 보호한다.'}
 ];
