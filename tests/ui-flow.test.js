@@ -36,3 +36,10 @@ test('runtime errors display a recoverable message instead of silently leaving a
   assert.match(gameJs, /window\.addEventListener\('error'/);
   assert.match(gameJs, /reload-game/);
 });
+
+test('intro start remains visible while artwork loads and supports retry',()=>{
+ assert.match(styles,/#intro-screen \.intro-start\{opacity:1/);
+ assert.match(indexHtml,/id="intro-start"[^>]*>로딩 중/);
+ assert.match(gameJs,/partnerSheetFailed\?\x27다시 불러오기/);
+ assert.match(gameJs,/if\(partnerSheetFailed\)\{location\.reload\(\);return;\}/);
+});
