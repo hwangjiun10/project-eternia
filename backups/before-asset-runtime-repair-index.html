@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d1b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./assets/eternia-icon.svg">
+<title>PROJECT: ETERNIA — Partner Evolution RPG</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="world" aria-label="ETERNIA 실시간 전략 전투 아레나"></canvas>
+<div id="ui" class="lobby-mode" aria-hidden="true"></div>
+<div id="battle-screen" class="hidden">
+  <div id="battle-ui-content"></div>
+  <div id="touch-zone" aria-label="공격로 및 배치 위치 선택"><div id="touch-knob"></div></div>
+</div>
+<div id="toast"></div>
+
+<div id="intro-screen" aria-label="ETERNIA 오프닝">
+  <div class="intro-vignette"></div>
+  <div class="intro-kicker">THE AWAKENING OF FIVE ELEMENTS</div>
+  <div class="intro-wordmark">ETERNIA</div>
+  <div class="intro-subtitle">FIVE ELEMENTS · ONE ARENA</div>
+  <div class="intro-heroes" aria-hidden="true">
+    <div class="intro-hero" style="--element-glow:#ff7046"><canvas class="partner-preview" data-partner="ashcat" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-claw"></div><span class="intro-skill-name">홍염 발톱찍기 · FIRE</span></div>
+    <div class="intro-hero" style="--element-glow:#62cfff"><canvas class="partner-preview" data-partner="coralserpent" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-roar"></div><span class="intro-skill-name">심해의 포효 · WATER</span></div>
+    <div class="intro-hero" style="--element-glow:#83df8b"><canvas class="partner-preview" data-partner="mossdeer" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-nature"></div><span class="intro-skill-name">세계수의 가호 · GRASS</span></div>
+    <div class="intro-hero" style="--element-glow:#c09aff"><canvas class="partner-preview" data-partner="thunderwolf" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-lightning"></div><span class="intro-skill-name">천뢰의 포효 · LIGHTNING</span></div>
+    <div class="intro-hero" style="--element-glow:#e3b879"><canvas class="partner-preview" data-partner="rockboar" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-earth"></div><span class="intro-skill-name">대지 분쇄 · EARTH</span></div>
+  </div>
+  <div class="intro-flash"></div>
+  <div class="intro-loader">
+    <div class="intro-loader-copy"><span>SUMMONING THE ELEMENTAL GUARDIANS</span><b id="intro-percent">0%</b></div>
+    <div class="intro-progress"><i id="intro-progress-fill"></i></div>
+    <button id="intro-start" class="intro-start" disabled>START</button>
+  </div>
+</div>
+<div id="title-screen">
+  <div class="lobby-shell">
+    <header class="lobby-header">
+      <div class="lobby-brand">
+        <span class="lobby-sigil">✧</span>
+        <span><b>ETERNIA</b><small>FIVE ELEMENTS · REAL-TIME ARENA</small></span>
+      </div>
+      <div class="lobby-right">
+        <div class="lobby-status"><i></i> ARENA GATEWAY <span>·</span> READY</div>
+        <div class="lobby-wallet"><span id="nickname">방랑자</span><b id="player-level">Lv.1</b><span>✧ <strong id="gems">120</strong></span><span>◈ <strong id="coins">350</strong></span></div>
+      </div>
+    </header>
+    <nav class="lobby-quick-menu" aria-label="로비 메뉴">
+      <button data-action="codex">캐릭터 도감</button>
+      <button data-action="element-guide">상성 안내</button>
+      <button data-action="evolution-guide">진화 안내</button>
+      <button data-action="deck">카드 덱</button>
+      <button data-action="summon">소환</button>
+      <button data-action="settings">설정</button>
+    </nav>
+    <section class="lobby-headline">
+      <div class="lobby-eyebrow">THE REALM OF FIVE ELEMENTS</div>
+      <h1>전략을 세우고<br><span>아레나를 지배하라.</span></h1>
+      <p>8장의 카드, 5가지 속성. 3분 동안 펼쳐지는 실시간 전투.</p>
+    </section>
+    <section class="lobby-showcase">
+      <div class="lobby-showcase-glow"></div>
+      <canvas id="lobby-main-partner" class="partner-preview lobby-main-partner" data-partner="ashcat" data-stage="1" width="260" height="210"></canvas>
+      <div class="lobby-partner-caption"><small>ACTIVE PARTNER</small><b id="lobby-partner-name">잿냥이</b><span id="lobby-partner-element">불 속성 · 1단계</span></div>
+      <div class="lobby-showcase-rune">✧</div>
+    </section>
+    <section class="lobby-bottom">
+      <div class="lobby-picker">
+        <div class="lobby-section-title"><span>CHOOSE YOUR PARTNER</span><small>대표 파트너 선택</small></div>
+        <div class="starter-grid" id="starter-grid"></div>
+      </div>
+      <div class="lobby-actions" id="title-message"></div>
+    </section>
+  </div>
+</div>
+<div id="modal-root" class="hidden"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><div class="modal-eyebrow" id="modal-eyebrow">ETERNIA</div><h2 id="modal-title">메뉴</h2><p class="modal-desc" id="modal-desc"></p></div><button class="close-btn" id="modal-close" aria-label="닫기">×</button></div><div class="modal-body" id="modal-body"></div></section></div>
+
+<script type="module" src="./src/game.js"></script>
+</body>
+</html>
