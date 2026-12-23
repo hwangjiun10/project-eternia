@@ -43,7 +43,28 @@ export const PARTNER_RARITY = {
  thunderwolf:'희귀',thunderbird:'영웅',magbeetle:'희귀',
  rockboar:'희귀',claygolem:'고급',crystalfox:'전설'
 };
-PARTNERS.forEach(partner => { partner.rarity = PARTNER_RARITY[partner.id] || '고급'; });
+const PARTNER_ACTIVE_SKILLS = {
+ ashcat:'화염 도약: 전방으로 뛰어들어 연속 화염 피해를 준다.',
+ emberbird:'태양 깃털: 높은 곳에서 세 갈래 불꽃 깃털을 발사한다.',
+ magma:'용암 분출: 갑각의 틈을 열어 주변 적을 밀어내고 불태운다.',
+ droplet:'잔잔한 해류: 체력이 낮은 아군을 찾아 회복의 물방울을 보낸다.',
+ coralserpent:'산호 관통: 산호창 형태의 물살을 직선으로 발사한다.',
+ mistjelly:'안개 장막: 촉수에서 안개를 퍼뜨려 아군을 보호하고 적을 둔화한다.',
+ mossdeer:'뿌리 방벽: 땅에서 뿌리를 솟게 해 아군 전선을 지킨다.',
+ flowerowl:'꽃잎 유성: 빛나는 씨앗을 여러 방향으로 흩뿌린다.',
+ mushroom:'포자 분신: 작은 포자 정령을 소환해 짧은 시간 전선을 돕는다.',
+ thunderwolf:'청뢰 질주: 빠르게 돌진해 경로의 적을 연속 타격한다.',
+ thunderbird:'폭뢰 사격: 번개 깃털을 연속 발사해 멀리 있는 적을 공격한다.',
+ magbeetle:'자기장 파동: 자기장을 펼쳐 주변 적의 이동을 늦춘다.',
+ rockboar:'산맥 돌진: 단단한 암석 뿔로 전방을 밀어붙인다.',
+ claygolem:'수정 방패벽: 대지의 핵으로 아군 앞에 보호 구조물을 만든다.',
+ crystalfox:'프리즘 공명: 수정 꼬리에서 빛의 파동을 방출해 아군을 강화한다.'
+};
+PARTNERS.forEach(partner => {
+ partner.rarity = PARTNER_RARITY[partner.id] || '고급';
+ partner.basicAttack = partner.skill;
+ partner.activeSkill = PARTNER_ACTIVE_SKILLS[partner.id];
+});
 
 export const ADVANTAGE = {fire:'grass',grass:'earth',earth:'lightning',lightning:'water',water:'fire'};
 export function getElementMultiplier(attacker, defender) {
