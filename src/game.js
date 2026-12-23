@@ -274,8 +274,9 @@ function playEvolutionCinematic(partnerId,stage){
  const overlay=$('#evolution-cinematic'),image=$('#evolution-cinematic-image'),name=$('#evolution-cinematic-name'),stageLabel=$('#evolution-cinematic-stage');
  const partner=getPartner(partnerId),element=ELEMENTS.find(item=>item.id===partner.element)||ELEMENTS[0];
  if(!overlay||!image){openEvolution();return;}
- image.src='./assets/partners/'+partnerId+'.svg';image.style.setProperty('--evolution-color',element.color);
+ image.dataset.partner=partnerId;image.dataset.stage=String(stage);image.style.setProperty('--evolution-color',element.color);
  name.textContent=partner.forms[stage-1];stageLabel.textContent='STAGE '+stage+' · AWAKENING';
+ renderPartnerPreviews(overlay);
  overlay.classList.remove('hidden','evolution-burst');void overlay.offsetWidth;overlay.classList.add('evolution-burst');
  playSfx('evolve');
  setTimeout(()=>{overlay.classList.add('hidden');overlay.classList.remove('evolution-burst');openEvolution();},2350);
@@ -445,7 +446,7 @@ window.addEventListener('pagehide',()=>{try{presenceChannel?.postMessage({type:'
 function adminPartnerFormsHtml(){
  return PARTNERS.map(partner=>{
   const element=ELEMENTS.find(item=>item.id===partner.element)||ELEMENTS[0];
-  return partner.forms.map((form,index)=>'<article class="admin-form-card" style="--admin-element:'+element.color+'"><div class="admin-form-art"><img src="./assets/partners/'+partner.id+'.svg" alt="" loading="lazy"><span>STAGE '+(index+1)+'</span></div><b>'+safeText(form)+'</b><small>'+element.name+' · '+safeText(partner.species)+'</small><button class="admin-test-btn" data-action="admin-test" data-id="'+partner.id+'" data-stage="'+(index+1)+'">이 형태로 시험 전투</button></article>').join('');
+  return partner.forms.map((form,index)=>'<article class="admin-form-card" style="--admin-element:'+element.color+'"><div class="admin-form-art"><canvas class="partner-preview admin-stage-preview" data-partner="'+partner.id+'" data-stage="'+(index+1)+'" width="150" height="110"></canvas><span>STAGE '+(index+1)+'</span></div><b>'+safeText(form)+'</b><small>'+element.name+' · '+safeText(partner.species)+'</small><button class="admin-test-btn" data-action="admin-test" data-id="'+partner.id+'" data-stage="'+(index+1)+'">이 형태로 시험 전투</button></article>').join('');
  }).join('');
 }
 function openAdminRoom(){
