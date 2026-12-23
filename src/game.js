@@ -36,14 +36,22 @@ const ICONS = {
  mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',rockboar:'🐗',claygolem:'🗿',crystalfox:'🦊'
 };
 const WEAPON_POOL = [
- {id:'emberblade',name:'홍염의 검',type:'불',effect:'근접 공격력 +8',icon:'⚔',rarity:'희귀'},
- {id:'lavahammer',name:'용암 망치',type:'불·땅',effect:'범위 공격력 +10',icon:'🔨',rarity:'영웅'},
- {id:'tidewand',name:'해류 지팡이',type:'물',effect:'회복 효과 +10%',icon:'杖',rarity:'고급'},
- {id:'coral_spear',name:'산호창',type:'물',effect:'관통 피해 +8',icon:'🔱',rarity:'영웅'},
- {id:'vinebow',name:'덩굴 활',type:'풀',effect:'속박 지속 +1초',icon:'🏹',rarity:'고급'},
- {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'지원 효과 +8%',icon:'❧',rarity:'희귀'},
- {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어력 +12',icon:'⬡',rarity:'희귀'},
- {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'장벽 내구도 +12',icon:'🪓',rarity:'일반'}
+ {id:'emberblade',name:'홍염의 검',type:'불',effect:'공격 +8 · 속도 +3',icon:'⚔',rarity:'희귀',bonus:{공격:8,속도:3}},
+ {id:'lavahammer',name:'용암 망치',type:'불·땅',effect:'공격 +14 · 체력 +5',icon:'🔨',rarity:'영웅',bonus:{공격:14,체력:5}},
+ {id:'tidewand',name:'해류 지팡이',type:'물',effect:'체력 +10 · 스킬 위력 +5%',icon:'杖',rarity:'고급',bonus:{체력:10,skillPower:.05}},
+ {id:'coral_spear',name:'산호창',type:'물',effect:'공격 +10 · 속도 +6',icon:'🔱',rarity:'영웅',bonus:{공격:10,속도:6}},
+ {id:'vinebow',name:'덩굴 활',type:'풀',effect:'공격 +4 · 속도 +8',icon:'🏹',rarity:'고급',bonus:{공격:4,속도:8}},
+ {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'체력 +8 · 스킬 위력 +8%',icon:'❧',rarity:'희귀',bonus:{체력:8,skillPower:.08}},
+ {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어 +10 · 체력 +14',icon:'⬡',rarity:'희귀',bonus:{방어:10,체력:14}},
+ {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'공격 +8 · 방어 +4',icon:'🪓',rarity:'일반',bonus:{공격:8,방어:4}},
+ {id:'cinder_dagger',name:'불씨 단검',type:'불',effect:'공격 +5 · 속도 +5',icon:'🗡',rarity:'일반',bonus:{공격:5,속도:5}},
+ {id:'shell_buckler',name:'조개 버클러',type:'물',effect:'방어 +6 · 체력 +8',icon:'🛡',rarity:'일반',bonus:{방어:6,체력:8}},
+ {id:'moss_charm',name:'이끼 부적',type:'풀',effect:'체력 +5 · 스킬 위력 +3%',icon:'🍀',rarity:'일반',bonus:{체력:5,skillPower:.03}},
+ {id:'pebble_sling',name:'자갈 투석구',type:'땅',effect:'공격 +4 · 속도 +5',icon:'🪨',rarity:'일반',bonus:{공격:4,속도:5}},
+ {id:'volcanic_core',name:'화산 심장',type:'불',effect:'공격 +16 · 체력 +12 · 스킬 위력 +10%',icon:'🔥',rarity:'전설',bonus:{공격:16,체력:12,skillPower:.10}},
+ {id:'abyss_trident',name:'심해 삼지창',type:'물',effect:'공격 +12 · 방어 +8 · 스킬 위력 +10%',icon:'🔱',rarity:'전설',bonus:{공격:12,방어:8,skillPower:.10}},
+ {id:'worldtree_bow',name:'세계수의 활',type:'풀',effect:'공격 +8 · 속도 +8 · 스킬 위력 +10%',icon:'🌿',rarity:'전설',bonus:{공격:8,속도:8,skillPower:.10}},
+ {id:'titan_core',name:'거신의 심장',type:'땅',effect:'방어 +12 · 체력 +24 · 스킬 위력 +6%',icon:'💎',rarity:'전설',bonus:{방어:12,체력:24,skillPower:.06}}
 ];
 const FIRST_BY_ELEMENT = Object.fromEntries(ELEMENTS.map((el,i)=>[el.id,STARTERS[i]]));
 const DEFAULT_DECK = ['summon','flare','tide','vine','storm','wall','shield','dash'];
@@ -110,8 +118,11 @@ function getStoneKey(element){return element+'stone';}
 function getStats(id=state.active){
  const p=getPartner(id),pr=getProgress(id),base={공격:50,방어:45,체력:100,속도:50};
  p.stats.forEach((k,i)=>base[k]=(base[k]||50)+([12,10,18,8][i]||0));
+ const weapon=WEAPON_POOL.find(item=>item.name===state.equipped?.[id]);
+ const bonus=weapon?.bonus||{};
+ for(const key of ['공격','방어','체력','속도'])base[key]+=Number(bonus[key])||0;
  const mult=stageStatMultiplier(pr.stage)+(pr.level-1)*.035;
- return {공격:Math.round(base.공격*mult),방어:Math.round(base.방어*mult),체력:Math.round(base.체력*mult),속도:Math.round(base.속도*mult)};
+ return {공격:Math.round(base.공격*mult),방어:Math.round(base.방어*mult),체력:Math.round(base.체력*mult),속도:Math.round(base.속도*mult),skillPower:1+(bonus.skillPower||0),weapon:weapon?.name||null};
 }
 function xpNeed(level){return 60+level*35;}
 function levelUpPartner(id,amount){
@@ -308,13 +319,14 @@ function useBond(id=state.active){
  state.items.bond--;getProgress(id).bond+=10;save();openItems();toast('친밀도가 10 상승했습니다.');
 }
 function openEquipment(){
- const id=state.active,p=getPartner(id),owned=state.weapons;
+ const id=state.active,p=getPartner(id),owned=state.weapons,activeWeapon=WEAPON_POOL.find(w=>w.name===state.equipped[id]);
  const list=WEAPON_POOL.map(w=>{
   const has=owned.includes(w.id),equipped=state.equipped[id]===w.name;
-  return '<div class="game-card"><span class="cost">'+w.icon+'</span><h4>'+w.name+'</h4><p>'+w.type+' 속성 · '+w.effect+'</p><button class="btn '+(has?'':'ghost')+'" data-action="equip" data-id="'+w.id+'" '+(has?'':'disabled')+'>'+(equipped?'장착 중':has?'장착하기':'미보유')+'</button></div>';
+  return '<div class="game-card"><span class="cost">'+w.icon+'</span><div class="muted">'+w.rarity+' · '+w.type+'</div><h4>'+w.name+'</h4><p>'+w.effect+'</p><button class="btn '+(has?'':'ghost')+'" data-action="equip" data-id="'+w.id+'" '+(has?'':'disabled')+'>'+(equipped?'장착 중':has?'장착하기':'미보유')+'</button></div>';
  }).join('');
- openModal('EQUIPMENT','전용 무기','파트너마다 어울리는 무기를 장착합니다. 무기 획득은 게임 내 재화로 진행됩니다.',
- '<div class="notice">현재 파트너: '+p.forms[getProgress(id).stage-1]+' · 장착 중: '+(state.equipped[id]||'없음')+'</div><div class="card-grid">'+list+'</div><div class="inline-row" style="margin-top:14px"><button class="btn" data-action="summon" data-kind="equipment">무기 소환</button></div>');
+ const bonus=activeWeapon?.effect||'무기 효과 없음';
+ openModal('EQUIPMENT','전용 무기','획득한 무기를 장착하면 파트너의 전투 능력치와 스킬 위력이 실제 전투에 반영됩니다.',
+ '<div class="notice">현재 파트너: '+p.forms[getProgress(id).stage-1]+' · 장착: '+(activeWeapon?.name||'없음')+'<br>'+bonus+'</div><div class="card-grid">'+list+'</div><div class="inline-row" style="margin-top:14px"><button class="btn" data-action="summon" data-kind="equipment">전용 무기 소환</button></div>');
 }
 function equipWeapon(weaponId){
  const w=WEAPON_POOL.find(x=>x.id===weaponId);
@@ -482,7 +494,7 @@ function createBattleFighter(partnerId,stage,side,x,y){
  const stats=state.owned.includes(partnerId)?getStats(partnerId):{체력:100*stageStatMultiplier(stage),공격:65*stageStatMultiplier(stage),방어:55*stageStatMultiplier(stage),속도:60*stageStatMultiplier(stage)};
  const maxHp=Math.round(245+stats.체력*.72+(stage-1)*42);
  return{partnerId,stage,name:partner.forms[stage-1],element:element.id,side,x,y,hp:maxHp,maxHp,
-  speed:.24+stats.속도*.0008,attackDamage:Math.round(14+stats.공격*.16),attackCooldown:1.35,
+  speed:.24+stats.속도*.0008,attackDamage:Math.round((14+stats.공격*.16)*(stats.skillPower||1)),attackCooldown:1.35,skillPower:stats.skillPower||1,
   attackReadyAt:0,attackFlash:0,hitFlash:0,guardUntil:0,guardReadyAt:0,shield:0,walkPhase:Math.random()*6,skillPose:0};
 }
 function addCombatEffect(type,x,y,element,radius=.14,life=.7){
