@@ -48,3 +48,10 @@ test('simulation and drawing are capped to a stable 30 frames per second',()=>{
  assert.doesNotMatch(game,/practiceTimer=setInterval/);
  assert.match(game,/simulationAccumulator/);
 });
+
+test('persistent lava-field and regeneration zones have timed simulation support',()=>{
+ assert.match(game,/p\.damageZones\.push\(\{x:target\.x,y:target\.y,radius:\.2,remaining:4\.2/);
+ assert.match(game,/zone\.tick<=0/);
+ assert.match(game,/p\.regenZones\.push/);
+ assert.match(game,/zone\.perSecond\*dt/);
+});
