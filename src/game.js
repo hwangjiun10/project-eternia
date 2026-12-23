@@ -958,28 +958,20 @@ function drawEvolutionSilhouette(id,stage,el,phase,front=false){
 function drawCreature(id,stage,x,y,scale,phase,walking=false){
  const p=getPartner(id),el=getElement(id),co=el.color,st=el.deep;
  ctx.save();ctx.translate(x,y+Math.sin(phase*(walking?9:3.2))*(walking?1.5:2));ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
- const sprite=PARTNER_ART[id];
+ const sprite=PARTNER_ART[id+'-'+stage]||PARTNER_ART[id+'-1']||PARTNER_ART[id];
  if(sprite&&sprite.complete&&sprite.naturalWidth>0){
   if(walking)ctx.rotate(Math.sin(phase*1.5)*.035);
-  ellipse(ctx,0,47,37,8,'#06111d66');
-  drawEvolutionSilhouette(id,stage,el,phase,false);
-  ctx.shadowColor=co;ctx.shadowBlur=12+stage*3;
+  ellipse(ctx,0,55,40,8,'#06111d55');
+  ctx.shadowColor=co;ctx.shadowBlur=stage>=4?12:8;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(sprite,-64,-65,128,128);
+  ctx.drawImage(sprite,-76,-86,152,172);
   ctx.shadowBlur=0;
-  drawEvolutionSilhouette(id,stage,el,phase,true);
-  if(stage>=2)drawPartnerOrnaments(id,stage,el,phase);
-  if(stage>=3){
-   ctx.save();ctx.globalAlpha=.3+Math.sin(phase*2)*.08;ctx.strokeStyle=co;ctx.lineWidth=2;
-   ctx.beginPath();ctx.ellipse(0,1,47+stage,52+stage,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  if(stage>=4){
+   ctx.save();ctx.globalAlpha=.12+Math.sin(phase*2)*.04;ctx.strokeStyle=co;ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.ellipse(0,0,57,67,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
-  if(walking){
-   const stride=Math.sin(phase*1.5)*4;
-   ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=el.color;ctx.lineWidth=2.2;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(-19+stride,43);ctx.lineTo(-23+stride,48);ctx.moveTo(19-stride,43);ctx.lineTo(23-stride,48);ctx.stroke();ctx.restore();
-  }
-  if(stage>=5)for(let i=0;i<7;i++)drawSpark(ctx,Math.cos(i/7*Math.PI*2)*48,Math.sin(i/7*Math.PI*2)*38-5,3.5,el.color);
   ctx.restore();return;
+ }
  }
 
  ellipse(ctx,0,25,38,9,'#06111d55');
@@ -1373,14 +1365,21 @@ document.addEventListener('click',e=>{
 if(state.started&&state.owned.length){updateHud();}
 
 
+let partnerArtRefreshQueued=false;
+function queuePartnerArtRefresh(){
+ if(partnerArtRefreshQueued)return;
+ partnerArtRefreshQueued=true;
+ requestAnimationFrame(()=>{partnerArtRefreshQueued=false;renderPartnerPreviews(document);});
+}
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
-  const image=new Image();
-  image.decoding='async';
-  image.onload=()=>renderPartnerPreviews(document);
-  image.onerror=()=>console.warn('Partner illustration could not be loaded:',partner.id);
-  image.src=new URL('../assets/partners/'+partner.id+'.svg',import.meta.url).href;
-  PARTNER_ART[partner.id]=image;
+  for(let stage=1;stage<=5;stage++){
+   const image=new Image();image.decoding='async';
+   image.onload=queuePartnerArtRefresh;
+   image.onerror=()=>console.warn('Partner evolution illustration failed:',partner.id,stage);
+   image.src=new URL('../assets/partners/evolutions/'+partner.id+'-stage-'+stage+'.svg',import.meta.url).href;
+   PARTNER_ART[partner.id+'-'+stage]=image;
+  }
  });
 }
 function initializeIntro(){
