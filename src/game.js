@@ -972,7 +972,6 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
   }
   ctx.restore();return;
  }
- }
 
  ellipse(ctx,0,25,38,9,'#06111d55');
  ctx.globalAlpha=.32;ctx.strokeStyle=co;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,3,40+stage*3,35+stage*3,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
