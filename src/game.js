@@ -356,7 +356,7 @@ function pullGacha(kind,count){
    state.items[item]=(state.items[item]||0)+1;results.push((ITEMS.find(x=>x.id===item)?.name||item)+' ['+rarity+']');
   }else if(kind==='equipment'){
    const pool=getWeaponGachaPool(rarity),w=pool[Math.floor(Math.random()*pool.length)];
-   if(!state.weapons.includes(w.id){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
+   if(!state.weapons.includes(w.id)){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
    else{state.player.coins+=80;results.push('중복 '+w.name+' → 코인 +80');}
   }else{
    const pool=CARDS.filter(x=>x.rarity===rarity),c=pool[Math.floor(Math.random()*pool.length)];
