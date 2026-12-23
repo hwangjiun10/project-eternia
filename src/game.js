@@ -40,7 +40,7 @@ function freshState(){
   active:'ashcat',owned:[],progress:{},region:'verdant',position:{x:1780,y:1380},
   items:{exp:2,skill:1,bond:1,firestone:0,waterstone:0,grassstone:0,lightningstone:0,earthstone:0},
   weapons:[],equipped:{},cards:DEFAULT_DECK.slice(),deck:DEFAULT_DECK.slice(),
-  quests:{hunt:0,travel:0,collect:0},claimed:[],totalBattles:0
+  quests:{hunt:0,travel:0,collect:0,gather:0},claimed:[],totalBattles:0
  };
 }
 function loadState(){
@@ -311,22 +311,24 @@ function travelTo(id){
 function openMissions(){
  const tasks=[
   {id:'hunt',name:'필드 몬스터 사냥',desc:'필드 몬스터를 3회 처치하세요.',progress:state.quests.hunt,goal:3,reward:'코인 120 · 성장석 1개'},
-  {id:'travel',name:'새 지역 탐험',desc:'지역을 이동해 새로운 환경을 발견하세요.',progress:Math.min(1,state.quests.travel),goal:1,reward:'보석 25개'},
+  {id:'travel',name:'새 지역 탐험',desc:'다른 속성 지역으로 이동하세요.',progress:Math.min(1,state.quests.travel),goal:1,reward:'보석 25개'},
+  {id:'gather',name:'필드 자원 채집',desc:'필드 광석·약초·보물상자를 5회 조사하세요.',progress:state.quests.gather||0,goal:5,reward:'코인 150 · 경험치 결정 2개'},
   {id:'collect',name:'마력 소환 체험',desc:'재료·무기·카드 소환을 1회 진행하세요.',progress:state.quests.collect,goal:1,reward:'경험치 결정 2개'}
  ];
  const html=tasks.map(t=>{
   const done=t.progress>=t.goal,claimed=state.claimed.includes(t.id);
   return '<div class="list-row"><div style="flex:1"><b>'+t.name+'</b><div class="muted">'+t.desc+'</div><div class="progress" style="margin-top:8px"><i style="width:'+Math.min(100,t.progress/t.goal*100)+'%"></i></div><div class="muted" style="margin-top:5px">'+t.progress+' / '+t.goal+' · 보상: '+t.reward+'</div></div><button class="btn" data-action="claim-quest" data-id="'+t.id+'" '+(!done||claimed?'disabled':'')+'>'+(claimed?'수령 완료':done?'보상 받기':'진행 중')+'</button></div>';
  }).join('');
- openModal('FIELD CONTRACTS','탐험 의뢰','세계 곳곳의 임무를 완료하고 성장 재화를 얻으세요.',html);
+ openModal('FIELD CONTRACTS','탐험 의뢰','사냥·이동·채집·소환 활동을 통해 탐험 보상을 얻으세요.',html);
 }
 function claimQuest(id){
  if(state.claimed.includes(id)){toast('이미 보상을 받았습니다.');return;}
- const goals={hunt:3,travel:1,collect:1};
+ const goals={hunt:3,travel:1,gather:5,collect:1};
  if((state.quests[id]||0)<goals[id]){toast('임무 진행도가 부족합니다.');return;}
  state.claimed.push(id);
- if(id==='hunt'){state.player.coins+=120;state.items[getStoneKey(getPartner().element)]=(state.items[getStoneKey(getPartner().element)]||0)+1;}
+ if(id==='hunt'){state.player.coins+=120;const key=getStoneKey(getPartner().element);state.items[key]=(state.items[key]||0)+1;}
  if(id==='travel')state.player.gems+=25;
+ if(id==='gather'){state.player.coins+=150;state.items.exp+=2;}
  if(id==='collect')state.items.exp+=2;
  save();updateHud();openMissions();toast('의뢰 보상을 획득했습니다.');
 }
@@ -339,10 +341,9 @@ function openProfile(){
  '<div class="detail-layout"><div class="hero-art"><span class="big-symbol">✦</span></div><div><div class="list-row"><span>닉네임</span><strong>'+safeText(state.player.nickname)+'</strong></div><label class="muted" for="nickname-input">닉네임 변경</label><input id="nickname-input" maxlength="12" value="'+safeText(state.player.nickname)+'" style="display:block;width:100%;padding:10px;margin:8px 0;background:#ffffff0a;color:white;border:1px solid #ffffff33;border-radius:9px"><button class="btn" data-action="save-nickname">변경 저장</button><div class="list-row"><span>플레이어 레벨</span><strong>'+state.player.level+'</strong></div><div class="list-row"><span>승리 횟수</span><strong>'+state.player.wins+'</strong></div><div class="list-row"><span>보유 파트너</span><strong>'+state.owned.length+' / 15</strong></div></div></div>');
 }
 function openSettings(){
- openModal('SYSTEM SETTINGS','설정','화면·조작 관련 설정은 다음 최적화 단계에서 추가됩니다.',
- '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>WASD / 방향키 / Space</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱 / 상호작용</strong></div><div class="notice">모바일 브라우저는 웹페이지에서 기기 방향을 강제로 고정하지 못할 수 있습니다. 세로로 실행한 경우 가로로 돌려 주세요.</div>');
+ openModal('SYSTEM SETTINGS','설정','현재 프로토타입의 화면 방향·저장 방식·조작 방법입니다.',
+ '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>WASD / 방향키 / Space</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱 / 상호작용</strong></div><div class="list-row"><span>그래픽</span><strong>2D 캔버스 · 패럴랙스 배경</strong></div><div class="notice">브라우저가 허용하지 않으면 화면 방향을 강제로 고정할 수 없습니다. 세로 화면에서는 기기를 가로로 돌려 주세요.</div>');
 }
-
 let practice=null,practiceTimer=0;
 function stopPractice(){if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}if(practice&&practice.active)practice.active=false;}
 function openBattle(){
@@ -737,7 +738,7 @@ function nearestFieldObject(){
 }
 function collectFieldObject(obj){
  if(!obj||obj.collected)return;
- obj.collected=true;state.quests.collect++;
+ obj.collected=true;state.quests.gather=(state.quests.gather||0)+1;
  let reward='';
  if(obj.kind==='ore'){
   const key=getStoneKey(getRegion().element);state.items[key]=(state.items[key]||0)+1;state.player.coins+=18;reward='속성 성장석 +1 · 코인 +18';
@@ -830,13 +831,13 @@ function interactField(){
 let wildBattle=null;
 function startWildBattle(m){
  const element=getElement(),enemyElement=ELEMENTS.find(e=>e.id===(m.element||getRegion().element))||ELEMENTS[0];
- wildBattle={monster:m,enemyHp:90+m.level*30,playerHp:getStats().체력,enemyElement,turn:0};
+ wildBattle={monster:m,enemyHp:90+m.level*30+(m.rank==='정예'?90:0),playerHp:getStats().체력,enemyElement,turn:0};
  drawWildBattle('야생 몬스터가 나타났습니다.');
 }
 function drawWildBattle(message){
  if(!wildBattle)return;
  const m=wildBattle.monster,p=getPartner(),el=getElement(),mult=getElementMultiplier(p.element,wildBattle.enemyElement.id);
- openModal('FIELD ENCOUNTER','야생 전투',m.name+' · '+wildBattle.enemyElement.name+' 속성 · 위험도 '+m.level,
+ openModal('FIELD ENCOUNTER','야생 전투',m.name+' · '+wildBattle.enemyElement.name+' 속성 · '+(m.rank||'일반')+' · 위험도 '+m.level,
  '<div class="battle-wrap"><div class="battle-side"><div class="muted">내 파트너</div><div class="hero-art" style="min-height:110px;--glow:'+el.color+'44"><span class="big-symbol">'+ICONS[state.active]+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.playerHp+' / '+getStats().체력+'</strong></div></div><div class="battle-side"><div class="muted">필드 몬스터</div><div class="hero-art" style="min-height:110px;--glow:'+wildBattle.enemyElement.color+'44"><span class="big-symbol">'+({ember:'♨',aqua:'❖',verdant:'❧',storm:'ϟ',terra:'⬡'}[state.region])+'</span></div><div class="list-row"><span>HP</span><strong>'+wildBattle.enemyHp+'</strong></div></div></div><div class="notice">속성 상성: '+(mult>1?'유리한 상성 · 피해 1.35배':mult<1?'불리한 상성 · 피해 0.75배':'일반 상성 · 피해 1.0배')+'. '+message+'</div><div class="inline-row"><button class="btn" data-action="wild-attack">일반 공격</button><button class="btn" data-action="wild-skill">속성 기술</button><button class="btn ghost" data-action="wild-run">후퇴</button></div>');
 }
 function wildAttack(skill){
@@ -853,7 +854,7 @@ function wildAttack(skill){
 }
 function wildVictory(){
  const m=wildBattle.monster;
- m.defeated=true;const pr=getProgress();pr.defeats++;levelUpPartner(state.active,30+m.level*10);playerXp(25);state.player.coins+=35+m.level*10;
+ m.defeated=true;const pr=getProgress();pr.defeats++;levelUpPartner(state.active,30+m.level*10);playerXp(25);state.player.coins+=(35+m.level*10)*(m.rank==='정예'?2:1);
  state.items.exp++;const stone=getStoneKey(getPartner().element);
  if(Math.random()<.48)state.items[stone]=(state.items[stone]||0)+1;
  state.quests.hunt++;state.totalBattles++;
