@@ -4,6 +4,7 @@ import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './e
 import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, SKILL_COOLDOWN_BAR_SECONDS, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor, armorMultiplier } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 import { WEAPON_POOL, WEAPON_RARITY_WEIGHTS, getWeaponGachaPool } from './weapons.js';
+import { getDuelMoves, chooseCpuDuelMove, duelDamage, getCooldownRemaining } from './duel-rules.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -552,49 +553,55 @@ function startAdminTrial(partnerId,stage){
  startPractice('admin',{partnerId,stage:safeStage});
 }
 function startPractice(mode='cpu',override=null){
- if(practice&&(practice.active||practice.countdown))return false;
- state.deck=normalizeBattleDeck(state.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
- if(state.deck.length!==8){toast('전투에는 유효한 카드 8장이 필요합니다.');return false;}
+ if(practice&&(practice.active||practice.countdown||practice.turnBusy))return false;
  if(mode!=='admin'&&(!state.started||!state.owned.length)){
   state.started=true;state.owned=[state.active];
   if(!state.progress[state.active])state.progress[state.active]={stage:1,level:1,xp:0,bond:0,defeats:0};
  }
  if(mode!=='admin')save();
  const partnerId=mode==='admin'&&override?.partnerId?override.partnerId:state.active;
- const partner=getPartner(partnerId);
  const heroStage=mode==='admin'?Math.max(1,Math.min(5,override?.stage||1)):getProgress(partnerId).stage;
+ const partner=getPartner(partnerId);
  const enemyElement=ADVANTAGE[partner.element]||'grass';
- const enemyPartner=PARTNERS.find(item=>item.element===enemyElement)||PARTNERS[0];
- const enemyStage=1;
- const deck=state.deck.slice(0,8);
+ const rivals=PARTNERS.filter(item=>item.element===enemyElement&&item.id!==partnerId);
+ const enemyPartner=rivals[Math.floor(Math.random()*Math.max(1,rivals.length))]||PARTNERS.find(item=>item.element===enemyElement)||PARTNERS[0];
+ const enemyStage=heroStage;
  practice={
-  active:false,countdown:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
-  shield:0,slowTime:0,boostTime:0,regenZones:[],damageZones:[],allyUnits:[],enemyUnits:[],effects:[],projectiles:[],
-  enemyElement,enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
-  deck,hand:deck.slice(0,4),deckCursor:4,cardReadyAt:{},selectedCard:null,
-  basicAttackReadyAt:0,guardReadyAt:0,hero:createBattleFighter(partnerId,heroStage,'ally',.5,.82),
-  enemyHero:createBattleFighter(enemyPartner.id,enemyStage,'enemy',.5,.18)
+  active:false,countdown:true,turnBusy:false,mode,adminOverride:override||null,
+  time:0,duration:180,turn:1,lastMove:null,lastCpuMove:null,
+  hero:createBattleFighter(partnerId,heroStage,'ally',.28,.68),
+  enemyHero:createBattleFighter(enemyPartner.id,enemyStage,'enemy',.72,.34),
+  playerHp:0,enemyHp:0,moveReadyAt:{},enemyMoveReadyAt:{},
+  effects:[],projectiles:[],ended:false,result:null
  };
+ practice.playerHp=practice.hero.hp;practice.enemyHp=practice.enemyHero.hp;
  renderPractice();runMatchCountdown();sendLocalPresence();return true;
 }
-function renderBattleHand(){
+const DUEL_BAR_SECONDS_FOR_UI=10;
+function renderDuelActions(){
  if(!practice)return;
- const handNode=$('#card-hand');if(!handNode)return;
- handNode.innerHTML=practice.hand.map(id=>{
-  const card=CARDS.find(item=>item.id===id);if(!card)return '';
-  const el=ELEMENTS.find(item=>item.id===card.element)||ELEMENTS[0];
-  const remaining=cardCooldownRemaining(practice.cardReadyAt[id],practice.time);
-  const cooling=remaining>0,lowEnergy=practice.energy<card.cost;
-  return '<button class="arena-card '+(practice.selectedCard===id?'selected':'')+'" style="--card-color:'+el.color+'" data-action="use-card" data-id="'+card.id+'" '+(cooling||lowEnergy?'disabled':'')+'><span class="card-cost">'+card.cost+'</span><span class="card-type">'+card.type+' · '+el.name+'</span><strong>'+card.name+'</strong><small>'+card.desc+'</small><span class="card-cooldown" style="--cooldown-fill:'+(Math.min(1,remaining/SKILL_COOLDOWN_BAR_SECONDS)*100)+'%">'+(cooling?Math.ceil(remaining)+'초':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초')+'</span></button>';
+ const root=$('#duel-actions');if(!root)return;
+ const moves=getDuelMoves(getPartner(practice.hero.partnerId));
+ root.innerHTML=moves.map((move,index)=>{
+  const left=getCooldownRemaining(practice.moveReadyAt[move.id],practice.time);
+  const cooling=left>0,disabled=cooling||practice.turnBusy||practice.ended;
+  const kindClass=move.id==='ultimate'?'ultimate':move.id==='guard'?'guard':move.id==='basic'?'basic':'skill';
+  return '<button class="duel-move '+kindClass+'" data-action="duel-move" data-id="'+move.id+'" '+(disabled?'disabled':'')+'>'
+   +'<span class="duel-move-index">'+(index+1)+'</span><span class="duel-move-copy"><b>'+safeText(move.label)+'</b><small>'+safeText(move.detail)+'</small></span>'
+   +'<span class="duel-move-cooldown" style="--cooldown-fill:'+(Math.min(1,left/DUEL_BAR_SECONDS_FOR_UI)*100)+'%">'+(cooling?Math.ceil(left)+'초':move.id==='guard'?'방어':move.cooldown+'초')+'</span></button>';
  }).join('');
- const next=CARDS.find(item=>item.id===practice.deck[practice.deckCursor%practice.deck.length]);
- const nextNode=$('#next-card');if(nextNode)nextNode.textContent='다음 · '+(next?next.name:'-');
 }
 function renderPractice(){
  const ui=$('#battle-ui-content');$('#battle-screen').classList.remove('hidden');$('#ui').classList.add('in-battle');
- const adminLabel=practice.mode==='admin'?'ADMIN CHARACTER TEST':'CPU 대전 · LOCAL AI';
- ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>'+adminLabel+'</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">03:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">내 파트너는 아래 진영에서 이동합니다. 카드를 원하는 진영에 드래그하세요.</div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-action-buttons"><button id="basic-attack-button" class="basic-action attack" data-action="basic-attack"><b>기본 공격</b><small>5 피해 · 7초</small></button><button id="basic-guard-button" class="basic-action guard" data-action="basic-guard"><b>2초 수비</b><small>피해 75% 감소 · 7초</small></button></div><div class="match-countdown" id="match-countdown"><div class="countdown-rings"></div><small>ARENA BATTLE</small><strong id="countdown-number">3</strong><span>PREPARE YOUR PARTNER</span></div><div class="battle-result-shade hidden" id="battle-result"></div>';
- renderBattleHand();updatePracticeHud();syncArenaDropBounds();
+ const partner=getPartner(practice.hero.partnerId),rival=getPartner(practice.enemyHero.partnerId);
+ ui.innerHTML='<header class="duel-topbar"><div class="duel-match-title"><b>ETERNIA DUEL</b><small>'+(practice.mode==='admin'?'관리자 시험 대전':'1 VS 1 · CPU 배틀')+'</small></div><div class="duel-turn-clock"><b id="duel-turn-label">TURN 1 · 내 차례</b><strong id="battle-time">03:00</strong></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header>'
+ +'<section class="duel-status-row"><div class="duel-status player"><div class="duel-status-head"><span>MY PARTNER</span><b id="duel-player-hp">'+Math.ceil(practice.hero.hp)+' / '+practice.hero.maxHp+'</b></div><strong id="duel-player-name">'+safeText(partner.forms[practice.hero.stage-1])+'</strong><small>'+safeText(elementName(partner.element))+' 속성 · Lv.'+(state.progress[partner.id]?.level||1)+'</small><div class="duel-hp-track"><i id="duel-player-hpbar"></i></div><div class="duel-status-foot"><span id="duel-player-state">전투 준비</span><span id="duel-player-stage">'+practice.hero.stage+'/5</span></div></div>'
+ +'<div class="duel-vs">VS</div>'
+ +'<div class="duel-status enemy"><div class="duel-status-head"><span>RIVAL</span><b id="duel-enemy-hp">'+Math.ceil(practice.enemyHero.hp)+' / '+practice.enemyHero.maxHp+'</b></div><strong id="duel-enemy-name">'+safeText(rival.forms[practice.enemyHero.stage-1])+'</strong><small>'+safeText(elementName(rival.element))+' 속성 · CPU</small><div class="duel-hp-track"><i id="duel-enemy-hpbar"></i></div><div class="duel-status-foot"><span id="duel-enemy-state">대전 상대</span><span id="duel-enemy-stage">'+practice.enemyHero.stage+'/5</span></div></div></section>'
+ +'<div class="duel-message" id="battle-log">상대 파트너와 1대1 대결을 시작합니다. 기술을 선택하세요.</div>'
+ +'<section class="duel-action-panel"><div class="duel-action-heading"><div><b>기술 선택</b><small>기술마다 개별 재사용 대기시간이 적용됩니다.</small></div><span id="duel-action-status">내 차례</span></div><div class="duel-action-grid" id="duel-actions"></div><div class="duel-action-note">강력한 기술일수록 쿨타임이 길어집니다. 속성 상성을 활용하세요.</div></section>'
+ +'<div class="match-countdown" id="match-countdown"><div class="countdown-rings"></div><small>ETERNIA DUEL</small><strong id="countdown-number">3</strong><span>CHOOSE YOUR FIRST MOVE</span></div><div class="battle-result-shade hidden" id="battle-result"></div>';
+ renderDuelActions();updatePracticeHud();
 }
 function syncArenaDropBounds(){
  const target=$('#arena-drop-target');if(!target)return;
@@ -604,25 +611,23 @@ function syncArenaDropBounds(){
 function updatePracticeHud(){
  if(!practice)return;
  const p=practice,set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
- const bar=(id,value,max)=>{const node=$(id);if(node)node.style.width=Math.max(0,value/max*100)+'%';};
- set('#p-hp',Math.ceil(p.playerHp));set('#e-hp',Math.ceil(p.enemyHp));
+ const bar=(id,value,max)=>{const node=$(id);if(node)node.style.width=Math.max(0,Math.min(100,value/max*100))+'%';};
  const remaining=remainingMatchSeconds(p.time),minutes=Math.floor(remaining/60),seconds=remaining%60;
  set('#battle-time',String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'));
- set('#energy-label',p.energy.toFixed(1));bar('#p-bar',p.playerHp,1000);bar('#e-bar',p.enemyHp,1000);bar('#energy-bar',p.energy,10);
- const attackLeft=cardCooldownRemaining(p.basicAttackReadyAt,p.time),guardLeft=cardCooldownRemaining(p.guardReadyAt,p.time);
- const attackButton=$('#basic-attack-button'),guardButton=$('#basic-guard-button');
- if(attackButton){attackButton.disabled=attackLeft>0;attackButton.querySelector('small').textContent=attackLeft>0?Math.ceil(attackLeft)+'초 후 사용':'5 피해 · READY';}
- if(guardButton){guardButton.disabled=guardLeft>0;guardButton.querySelector('small').textContent=guardLeft>0?Math.ceil(guardLeft)+'초 후 사용':'2초 수비 · READY';}
- const hero=p.hero;
- const info=$('#battle-log');if(info&&hero)info.textContent=hero.name+' · '+(practice.selectedCard?'선택 카드: '+(CARDS.find(card=>card.id===practice.selectedCard)?.name||'')+' · ':'')+'내 진영 '+Math.round(hero.hp/hero.maxHp*100)+'% · 카드 드래그 또는 터치';
- if($('#card-hand'))$('#card-hand').querySelectorAll('.arena-card').forEach(node=>{
-  const card=CARDS.find(item=>item.id===node.dataset.id);if(!card)return;
-  const left=cardCooldownRemaining(p.cardReadyAt[card.id],p.time);
-  const lowEnergy=p.energy<card.cost;
-  node.disabled=lowEnergy||left>0;
-  node.classList.toggle('selected',p.selectedCard===card.id);
-  const label=node.querySelector('.card-cooldown');
-  if(label){label.textContent=left>0?Math.ceil(left)+'초 남음':lowEnergy?'에너지 부족':'READY · '+getCardCooldownSeconds(card)+'초';label.style.setProperty('--cooldown-fill',(Math.min(1,left/SKILL_COOLDOWN_BAR_SECONDS)*100)+'%');}
+ set('#duel-turn-label','TURN '+p.turn+' · '+(p.turnBusy?'상대 행동 중':'내 차례'));
+ set('#duel-action-status',p.turnBusy?'상대 행동 중…':'내 차례');
+ set('#duel-player-hp',Math.ceil(p.hero.hp)+' / '+p.hero.maxHp);
+ set('#duel-enemy-hp',Math.ceil(p.enemyHero.hp)+' / '+p.enemyHero.maxHp);
+ set('#duel-player-name',p.hero.name);set('#duel-enemy-name',p.enemyHero.name);
+ bar('#duel-player-hpbar',p.hero.hp,p.hero.maxHp);bar('#duel-enemy-hpbar',p.enemyHero.hp,p.enemyHero.maxHp);
+ set('#duel-player-state',p.hero.guardUntil>p.time?'방어막 유지':p.hero.burnUntil>p.time?'화상':'전투 중');
+ set('#duel-enemy-state',p.enemyHero.guardUntil>p.time?'방어막 유지':p.enemyHero.burnUntil>p.time?'화상':'CPU');
+ if($('#duel-actions'))$('#duel-actions').querySelectorAll('.duel-move').forEach(node=>{
+  const id=node.dataset.id,left=getCooldownRemaining(p.moveReadyAt[id],p.time);
+  node.disabled=left>0||p.turnBusy||p.ended;
+  const label=node.querySelector('.duel-move-cooldown');
+  if(label)label.textContent=left>0?Math.ceil(left)+'초':id==='guard'?'방어':getDuelMoves(getPartner(p.hero.partnerId)).find(m=>m.id===id)?.cooldown+'초';
+  if(label)label.style.setProperty('--cooldown-fill',(Math.min(1,left/DUEL_BAR_SECONDS_FOR_UI)*100)+'%');
  });
 }
 function rotatePracticeHand(id){
@@ -632,223 +637,106 @@ function rotatePracticeHand(id){
 }
 function stepPractice(dt){
  const p=practice;if(!p||!p.active)return;
- p.time+=dt;p.energy=Math.min(p.maxEnergy,p.energy+dt*.9);
- const hero=p.hero,enemyHero=p.enemyHero;
- if(joy.active){
-  hero.x+=joy.x*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);hero.y+=joy.y*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);
- }else{
-  let dx=0,dy=0;if(heldKeys.has('a')||heldKeys.has('arrowleft'))dx--;if(heldKeys.has('d')||heldKeys.has('arrowright'))dx++;
-  if(heldKeys.has('w')||heldKeys.has('arrowup'))dy--;if(heldKeys.has('s')||heldKeys.has('arrowdown'))dy++;
-  const mag=Math.hypot(dx,dy)||1;hero.x+=(dx/mag)*hero.speed*dt*(p.boostTime>0?1.25:1);hero.y+=(dy/mag)*hero.speed*dt*(p.boostTime>0?1.25:1);
- }
- const safe=clampToTerritory(hero,'ally');hero.x=safe.x;hero.y=safe.y;
- // Enemy partner tracks the player's horizontal position but remains in its own territory.
- const enemyTargetX=Math.min(.94,Math.max(.06,hero.x+Math.sin(p.time*1.7)*.075));
- if((enemyHero.rootUntil||0)<=p.time){
-  enemyHero.x+=Math.sign(enemyTargetX-enemyHero.x)*Math.min(Math.abs(enemyTargetX-enemyHero.x),enemyHero.speed*dt*.66);
-  enemyHero.y=Math.min(.40,Math.max(.12,.19+Math.sin(p.time*1.05)*.055));
- }
- hero.walkPhase+=dt*10;enemyHero.walkPhase+=dt*8;hero.attackFlash=Math.max(0,hero.attackFlash-dt);hero.hitFlash=Math.max(0,hero.hitFlash-dt);hero.skillPose=Math.max(0,hero.skillPose-dt);
- enemyHero.attackFlash=Math.max(0,enemyHero.attackFlash-dt);enemyHero.hitFlash=Math.max(0,enemyHero.hitFlash-dt);enemyHero.skillPose=Math.max(0,enemyHero.skillPose-dt);
- if(Math.abs(hero.x-enemyHero.x)<.34){
-  fireFighterAttack(hero,enemyHero,'ally');fireFighterAttack(enemyHero,hero,'enemy');
- }
- p.slowTime=Math.max(0,p.slowTime-dt);p.boostTime=Math.max(0,p.boostTime-dt);
- for(const zone of p.regenZones||[]){
-  zone.remaining-=dt;
-  if(Math.hypot(hero.x-zone.x,hero.y-zone.y)<zone.radius)hero.hp=Math.min(hero.maxHp,hero.hp+zone.perSecond*dt);
-  for(const unit of p.allyUnits)if(Math.hypot(unit.x-zone.x,unit.y-zone.y)<zone.radius)unit.hp=Math.min(unit.maxHp,unit.hp+zone.perSecond*dt);
- }
- p.regenZones=(p.regenZones||[]).filter(zone=>zone.remaining>0);
- for(const zone of p.damageZones||[]){
-  zone.remaining-=dt;zone.tick-=dt;
-  if(zone.tick<=0){
-   const damage=zone.perTick*getElementMultiplier(zone.element,p.enemyElement);
-   for(const unit of p.enemyUnits)if(Math.hypot(unit.x-zone.x,unit.y-zone.y)<zone.radius)unit.hp=Math.max(0,unit.hp-damage);
-   if(Math.hypot(p.enemyHero.x-zone.x,p.enemyHero.y-zone.y)<zone.radius)applyHit(p.enemyHero,zone.perTick,zone.element);
-   if(zone.y<.085)p.enemyHp=Math.max(0,p.enemyHp-zone.perTick*.45);
-   zone.tick=.7;
+ p.time+=dt;
+ for(const fighter of [p.hero,p.enemyHero]){
+  fighter.walkPhase=(fighter.walkPhase||0)+dt*2.5;
+  fighter.attackFlash=Math.max(0,(fighter.attackFlash||0)-dt);
+  fighter.hitFlash=Math.max(0,(fighter.hitFlash||0)-dt);
+  fighter.skillPose=Math.max(0,(fighter.skillPose||0)-dt);
+  if(fighter.burnUntil>p.time&&fighter.burnTick<=p.time){
+   fighter.hp=Math.max(0,fighter.hp-4);fighter.burnTick=p.time+.8;
+   addCombatEffect('hit',fighter.x,fighter.y,fighter.element,.08,.25);
   }
  }
- p.damageZones=(p.damageZones||[]).filter(zone=>zone.remaining>0);
- if(p.time-p.lastEnemy>=7.5&&p.enemyUnits.length<5){
-  p.lastEnemy=p.time;
-  const enemy=getPartner(p.enemyPartnerId),stage=Math.min(5,1+Math.floor(p.time/55));
-  const maxHp=150+stage*25;
-  p.enemyUnits.push({name:enemy.forms[stage-1],partnerId:enemy.id,stage,icon:ICONS[enemy.id],element:enemy.element,
-   x:Math.random()<.5?.34:.66,y:.08,hp:maxHp,maxHp,dps:20+stage*5,speed:.13,baseDamage:45+stage*10,walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'enemy'});
- }
- for(const unit of p.allyUnits.concat(p.enemyUnits)){
-  const opposing=unit.side==='ally'?p.enemyUnits:p.allyUnits;
-  const dir=unit.side==='ally'?-1:1,baseY=unit.side==='ally'?.045:.955;
-  unit.walkPhase+=dt*8;unit.attackFlash=Math.max(0,(unit.attackFlash||0)-dt);
-  let target=opposing.reduce((best,candidate)=>Math.hypot(candidate.x-unit.x,candidate.y-unit.y)<(best?best.distance:.14)?{unit:candidate,distance:Math.hypot(candidate.x-unit.x,candidate.y-unit.y)}:best,null);
-  const heroTarget=unit.side==='ally'?enemyHero:hero;
-  const heroDist=Math.hypot(heroTarget.x-unit.x,heroTarget.y-unit.y);
-  if(heroDist<.12&&(!target||heroDist<target.distance))target={unit:heroTarget,distance:heroDist};
-  if(target&&target.distance<.13){
-   const baseDamage=unit.dps*dt*getElementMultiplier(unit.element,target.unit.element);
-   const armorFactor=100/(100+Math.max(0,Number(target.unit.defense)||0)*.42);
-   const guarded=target.unit.guardUntil>p.time;
-   const reduced=baseDamage*armorMultiplier(target.unit.defense)*(guarded?.25:1);
-   const absorbed=Math.min(target.unit.shield||0,reduced);
-   target.unit.shield=Math.max(0,(target.unit.shield||0)-absorbed);
-   target.unit.hp=Math.max(0,target.unit.hp-reduced+absorbed);
-   target.unit.hitFlash=Math.max(target.unit.hitFlash||0,.08);
-   unit.attackFlash=.12;unit.skillPose=.15;
-  }else if((unit.rootUntil||0)<=p.time){
-   const targetX=target?target.unit.x:unit.x;
-   unit.x+=Math.sign(targetX-unit.x)*Math.min(Math.abs(targetX-unit.x),unit.speed*dt*.55);
-   const slowFactor=unit.side==='enemy'&&p.slowTime>0?.48:1;
-   const boostFactor=unit.side==='ally'&&p.boostTime>0?1.25:1;
-   if(!target)unit.y+=dir*unit.speed*dt*slowFactor*boostFactor;
-   else unit.y+=dir*unit.speed*dt*.35*slowFactor*boostFactor;
-  }
-  unit.x=Math.min(.95,Math.max(.05,unit.x));unit.y=Math.min(.97,Math.max(.03,unit.y));
- }
- p.allyUnits=p.allyUnits.filter(unit=>unit.hp>0&&unit.y>.02);
- p.enemyUnits=p.enemyUnits.filter(unit=>unit.hp>0&&unit.y<.98);
- for(const unit of p.allyUnits.filter(unit=>unit.y<=.045)){p.enemyHp=Math.max(0,p.enemyHp-unit.baseDamage);unit.hp=0;addCombatEffect('impact',unit.x,.05,unit.element,.16,.6);}
- for(const unit of p.enemyUnits.filter(unit=>unit.y>=.955)){const blocked=Math.min(p.shield,unit.baseDamage);p.shield-=blocked;p.playerHp=Math.max(0,p.playerHp-(unit.baseDamage-blocked));unit.hp=0;addCombatEffect('impact',unit.x,.95,unit.element,.16,.6);}
- p.allyUnits=p.allyUnits.filter(unit=>unit.hp>0);p.enemyUnits=p.enemyUnits.filter(unit=>unit.hp>0);
- // Projectiles keep their original aim point so moving within your half can dodge them.
+ for(const effect of p.effects)effect.life-=dt;
+ p.effects=p.effects.filter(effect=>effect.life>0);
  for(const bolt of p.projectiles){
-  const distance=Math.hypot(bolt.targetX-bolt.x,bolt.targetY-bolt.y),step=bolt.speed*dt;
-  if(distance>0){bolt.x+=(bolt.targetX-bolt.x)*Math.min(1,step/distance);bolt.y+=(bolt.targetY-bolt.y)*Math.min(1,step/distance);}
-  bolt.life+=dt;
-  if(distance<=step+.004){
-   const target=bolt.side==='ally'?p.enemyHero:p.hero;
-   if(Math.hypot(target.x-bolt.targetX,target.y-bolt.targetY)<.105){
-    const dealt=bolt.kind==='basic'?applyBasicHit(target,bolt.damage,bolt.element):applyHit(target,bolt.damage,bolt.element);
-    if(bolt.side==='ally'&&bolt.kind!=='basic'&&dealt>0)addCombatEffect('hit',target.x,target.y,bolt.element,.1,.4);
-   }else{
-    addCombatEffect('miss',bolt.targetX,bolt.targetY,bolt.element,.075,.25);
-   }
-   bolt.life=bolt.maxLife+1;
-  }
+  bolt.life+=dt;const ratio=Math.min(1,bolt.life/bolt.maxLife);
+  bolt.x=bolt.fromX+(bolt.targetX-bolt.fromX)*ratio;
+  bolt.y=bolt.fromY+(bolt.targetY-bolt.fromY)*ratio;
  }
- p.projectiles=p.projectiles.filter(bolt=>bolt.life<=bolt.maxLife);
- p.effects.forEach(effect=>effect.life-=dt);p.effects=p.effects.filter(effect=>effect.life>0);
- p.hero.hp=Math.max(0,p.hero.hp);p.enemyHero.hp=Math.max(0,p.enemyHero.hp);
- if(p.hero.hp<=0){p.playerHp=Math.max(0,p.playerHp-90);p.hero.hp=p.hero.maxHp;addCombatEffect('revive',hero.x,hero.y,hero.element,.22,.9);}
- if(p.enemyHero.hp<=0){p.enemyHp=Math.max(0,p.enemyHp-90);p.enemyHero.hp=p.enemyHero.maxHp;addCombatEffect('revive',enemyHero.x,enemyHero.y,enemyHero.element,.22,.9);}
+ p.projectiles=p.projectiles.filter(bolt=>bolt.life<bolt.maxLife);
+ p.playerHp=p.hero.hp;p.enemyHp=p.enemyHero.hp;
+ if(p.time>=p.duration&&!p.ended){
+  const diff=p.hero.hp/p.hero.maxHp-p.enemyHero.hp/p.enemyHero.maxHp;
+  finishPractice(Math.abs(diff)<.015?'draw':diff>0?'win':'loss');
+ }
 }
-function selectBattleCard(id){
- const p=practice;if(!p||!p.active)return;
- const card=CARDS.find(item=>item.id===id);if(!card||!p.hand.includes(id))return;
- const remaining=cardCooldownRemaining(p.cardReadyAt[id],p.time);
- if(!isCooldownReady(p.cardReadyAt[id],p.time)){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return;}
- if(p.energy<card.cost){toast('에너지가 부족합니다.');return;}
- p.selectedCard=id;renderBattleHand();playSfx('tap');toast(card.name+' 선택 · 원하는 진영에 드래그하거나 터치하세요.');
+function duelMoveFor(id,fighter){
+ return getDuelMoves(getPartner(fighter.partnerId)).find(move=>move.id===id);
 }
-function basicAction(kind){
- const p=practice;if(!p||!p.active)return;
- if(kind==='attack'){
-  if(!isCooldownReady(p.basicAttackReadyAt,p.time)){toast('기본 공격 쿨타임 '+Math.ceil(p.basicAttackReadyAt-p.time)+'초');return;}
-  p.basicAttackReadyAt=p.time+BASIC_ACTION_COOLDOWN;p.hero.attackFlash=.4;p.hero.skillPose=.4;
-  launchBattleProjectile(p.hero,{x:p.enemyHero.x,y:p.enemyHero.y},p.hero.element,BASIC_ATTACK_DAMAGE,'ally',1.8,'basic');
-  addCombatEffect('slash',p.hero.x,p.hero.y,p.hero.element,.11,.36);playSfx('attack');
+function useDuelMove(id,side='ally'){
+ const p=practice;
+ if(!p||!p.active||p.ended||(side==='ally'&&p.turnBusy))return false;
+ const fighter=side==='ally'?p.hero:p.enemyHero,target=side==='ally'?p.enemyHero:p.hero;
+ const readyAt=side==='ally'?p.moveReadyAt:p.enemyMoveReadyAt;
+ const move=duelMoveFor(id,fighter);if(!move)return false;
+ const remaining=getCooldownRemaining(readyAt[id],p.time);
+ if(remaining>0){if(side==='ally')toast('기술 재사용까지 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
+ readyAt[id]=p.time+move.cooldown;
+ if(side==='ally')p.turnBusy=true;
+ if(move.kind==='guard'){
+  fighter.guardUntil=p.time+2;fighter.attackFlash=.25;fighter.skillPose=.3;
+  addCombatEffect('guard',fighter.x,fighter.y,fighter.element,.18,.7);
+  p.lastMove='guard';p.lastMoveSide=side;
+  if(side==='ally'){const log=$('#battle-log');if(log)log.textContent='방어 자세! 다음 공격의 피해를 크게 줄입니다.';}
  }else{
-  if(!isCooldownReady(p.guardReadyAt,p.time)){toast('수비 쿨타임 '+Math.ceil(p.guardReadyAt-p.time)+'초');return;}
-  p.guardReadyAt=p.time+BASIC_ACTION_COOLDOWN;p.hero.guardUntil=p.time+BASIC_GUARD_SECONDS;
-  addCombatEffect('guard',p.hero.x,p.hero.y,p.hero.element,.17,BASIC_GUARD_SECONDS);playSfx('guard');
+  const weapon=WEAPON_POOL.find(item=>item.name===state.equipped?.[fighter.partnerId]);
+  const scale=1+((weapon?.bonus?.skillPower)||0);
+  let power=move.power;
+  if(move.id!=='basic')power=Math.round(power*(1+(fighter.attackDamage-20)*.006)*scale);
+  const multiplier=getElementMultiplier(fighter.element,target.element);
+  const damage=duelDamage(power,multiplier,target.defense,target.guardUntil>p.time);
+  target.hp=Math.max(0,target.hp-damage);target.hitFlash=.42;target.skillPose=.55;
+  fighter.attackFlash=move.id==='ultimate'?.9:.55;fighter.skillPose=.65;
+  const kind=move.id==='ultimate'?'ultimate':move.id==='active'?'spell':'slash';
+  addCombatEffect(kind,target.x,target.y,fighter.element,move.id==='ultimate'?.24:.16,move.id==='ultimate'?1.05:.7);
+  if(move.id==='active'&&fighter.element==='fire'){target.burnUntil=p.time+3;target.burnTick=p.time+.8;}
+  if(move.id==='active'&&fighter.element==='water')fighter.hp=Math.min(fighter.maxHp,fighter.hp+Math.round(fighter.maxHp*.1));
+  if(move.id==='active'&&fighter.element==='grass')target.rootUntil=p.time+1;
+  if(move.id==='active'&&fighter.element==='earth')fighter.guardUntil=p.time+1.5;
+  p.lastMove=move.id;p.lastMoveSide=side;
+  const message=side==='ally'?fighter.name+'의 '+move.label+'! '+target.name+'에게 '+damage+' 피해!':fighter.name+'의 '+move.label+'! '+target.name+'이(가) '+damage+' 피해를 받았다!';
+  const log=$('#battle-log');if(log)log.textContent=message;
+  if(side==='ally')playSfx(fighter.element==='fire'?'fire':fighter.element==='water'?'water':fighter.element==='grass'?'grass':'earth');
+  p.projectiles.push({x:fighter.x,y:fighter.y,fromX:fighter.x,fromY:fighter.y,targetX:target.x,targetY:target.y,element:fighter.element,life:0,maxLife:move.id==='ultimate'?.72:.46,side});
  }
+ p.playerHp=p.hero.hp;p.enemyHp=p.enemyHero.hp;
  updatePracticeHud();
+ if(side==='ally'){
+  if(target.hp<=0){finishPractice('win');return true;}
+  setTimeout(()=>runCpuDuelTurn(),520);
+ }else if(target.hp<=0){finishPractice('loss');return true;}
+ return true;
 }
-function useCard(id,aim=null){
- const p=practice;if(!p||!p.active)return false;
- const card=CARDS.find(item=>item.id===id);if(!card||!p.hand.includes(id))return false;
- const remaining=cardCooldownRemaining(p.cardReadyAt[id],p.time);
- if(!isCooldownReady(p.cardReadyAt[id],p.time)){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
- if(p.energy<card.cost){toast('에너지가 부족합니다.');return false;}
- const allyEffects=new Set(['summon','heal','shield','buff','dashStrike','regen']);
- const side=allyEffects.has(card.effect)?'ally':'enemy';
- const target=clampToTerritory(aim||{x:.5,y:side==='ally'?.82:.18},side);
- if(aim&&!isInsideTerritory(aim,side)){toast(side==='ally'?'아군 카드이므로 아래쪽 내 진영에 배치하세요.':'공격 스킬은 위쪽 상대 진영을 지정하세요.');return false;}
- if(card.effect==='summon'&&p.allyUnits.length>=5){toast('추가 파트너는 최대 5기까지 배치할 수 있습니다.');return false;}
- p.energy-=card.cost;
- let message='';
- const radius=['damage','slowDamage','rootDamage','knockback'].includes(card.effect)?.16:.14;
- const multiplier=getElementMultiplier(card.element,p.enemyElement);
- const skillScale=p.hero.skillPower||1;
- if(card.effect==='summon'){
-  const partner=card.id==='summon'?getPartner(p.hero.partnerId):(PARTNERS.find(item=>item.element===card.element)||getPartner(p.hero.partnerId));
-  const stage=card.id==='summon'?p.hero.stage:(state.progress[partner.id]?.stage||1);
-  const stats=state.owned.includes(partner.id)?getStats(partner.id):{체력:100,공격:65,속도:60,skillPower:1};
-  const maxHp=Math.round(125+stats.체력*.45+stage*20);
-  p.allyUnits.push({name:partner.forms[stage-1],partnerId:partner.id,stage,icon:ICONS[partner.id]||'✦',
-   element:partner.element,x:target.x,y:target.y,hp:maxHp,maxHp,dps:18+stats.공격*.13,speed:.13+stats.속도*.0004,
-   baseDamage:card.power*(stats.skillPower||1),dps:(18+stats.공격*.13)*(stats.skillPower||1),walkPhase:Math.random()*6,attackFlash:0,rootUntil:0,side:'ally'});
-  addCombatEffect('summon',target.x,target.y,partner.element,.17,.8);message=partner.forms[stage-1]+' 배치 완료';
- }else if(['damage','slowDamage','rootDamage','knockback'].includes(card.effect)){
-  const targets=p.enemyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius);
-  targets.forEach(unit=>{
-   unit.hp=Math.max(0,unit.hp-Math.round(card.power*.72*multiplier*skillScale));
-   if(card.effect==='rootDamage')unit.rootUntil=Math.max(unit.rootUntil||0,p.time+2.4);
-   if(card.effect==='knockback'){
-    unit.y=Math.max(.045,unit.y-.105);
-    unit.x=Math.min(.95,Math.max(.05,unit.x+(unit.x-target.x)*.12));
-   }
-  });
-  if(Math.hypot(p.enemyHero.x-target.x,p.enemyHero.y-target.y)<radius+.04){
-   applyHit(p.enemyHero,card.power*.62*skillScale,card.element);
-   if(card.effect==='rootDamage')p.enemyHero.rootUntil=Math.max(p.enemyHero.rootUntil||0,p.time+1.4);
-   if(card.effect==='knockback')p.enemyHero.y=Math.max(.12,p.enemyHero.y-.07);
-  }
-  if(target.y<.085)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.5*multiplier*skillScale));
-  if(card.id==='lavafield')p.damageZones.push({x:target.x,y:target.y,radius:.2,remaining:4.2,tick:0,perTick:card.power*.105,element:card.element});
-  if(card.effect==='slowDamage')p.slowTime=Math.max(p.slowTime,5);
-  addCombatEffect(card.effect==='rootDamage'?'root':card.effect==='knockback'?'knockback':'spell',target.x,target.y,card.element,radius,.9);
-  message=card.effect==='rootDamage'?'해류 감옥 · 적 이동 봉쇄':card.effect==='knockback'?'단층 붕괴 · 적을 밀어냄':card.name+' · 상대 진영 타격';
- }else if(card.effect==='heal'){
-  const targets=p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04);
-  targets.forEach(unit=>unit.hp=Math.min(unit.maxHp,unit.hp+card.power*.45));
-  if(Math.hypot(p.hero.x-target.x,p.hero.y-target.y)<radius+.1)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+card.power*.55);
-  p.playerHp=Math.min(1000,p.playerHp+card.power*.18);
-  addCombatEffect('heal',target.x,target.y,card.element,radius,.85);message='회복 파동 · 아군 회복';
- }else if(card.effect==='regen'){
-  p.regenZones.push({x:target.x,y:target.y,radius:.2,remaining:6,perSecond:card.power*.045,element:card.element});
-  const near=p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<.22);
-  near.forEach(unit=>unit.hp=Math.min(unit.maxHp,unit.hp+card.power*.12));
-  if(Math.hypot(p.hero.x-target.x,p.hero.y-target.y)<.24)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+card.power*.15);
-  addCombatEffect('heal',target.x,target.y,card.element,.2,1.1);message='생명의 개화 · 6초 지속 회복';
- }else if(card.effect==='shield'){
-  p.shield+=card.power*.3;p.hero.shield+=card.power*.25;p.hero.guardUntil=Math.max(p.hero.guardUntil,p.time+1.5);
-  p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04).forEach(unit=>unit.shield=(unit.shield||0)+card.power*.25);
-  addCombatEffect('guard',target.x,target.y,card.element,radius,.85);message='속성 방벽 · 아군 보호';
- }else if(card.effect==='buff'){
-  p.boostTime=6;
-  addCombatEffect('buff',target.x,target.y,card.element,radius,1);message='아군 강화 · 6초 이동·공격 속도 상승';
- }else if(card.effect==='dashStrike'){
-  p.hero.x=target.x;p.hero.y=Math.min(.94,Math.max(.53,target.y-.035));
-  p.boostTime=Math.max(p.boostTime,3);p.hero.attackFlash=.65;p.hero.skillPose=.7;
-  launchBattleProjectile(p.hero,{x:p.enemyHero.x,y:p.enemyHero.y},card.element,card.power*skillScale,'ally',1.22,'skill');
-  addCombatEffect('slash',target.x,target.y,card.element,.16,.65);message='홍염 질주 · 돌진 후 화염 공격';
- }
- p.cardReadyAt[id]=p.time+getCardCooldownSeconds(card);rotatePracticeHand(id);p.selectedCard=null;
- const log=$('#battle-log');if(log)log.textContent=message;
- playSfx(card.element==='fire'?'fire':card.element==='water'?'water':card.element==='grass'?'grass':'earth');
- renderBattleHand();updatePracticeHud();if(p.enemyHp<=0)finishPractice();return true;
+function runCpuDuelTurn(){
+ const p=practice;if(!p||!p.active||p.ended)return;
+ const moves=getDuelMoves(getPartner(p.enemyHero.partnerId));
+ const available=moves.filter(move=>getCooldownRemaining(p.enemyMoveReadyAt[move.id],p.time)<=0).map(move=>move.id);
+ const choice=chooseCpuDuelMove(available,p.hero.hp/p.hero.maxHp,p.enemyHero.hp/p.enemyHero.maxHp);
+ useDuelMove(choice,'enemy');
+ if(p&&!p.ended){p.turn++;p.turnBusy=false;updatePracticeHud();}
 }
-function finishPractice(){
+function basicAction(kind){return useDuelMove(kind==='attack'?'basic':'guard');}
+function useCard(id){return useDuelMove(id);}
+function finishPractice(forcedOutcome=null){
  if(!practice||practice.ended)return;
- practice.ended=true;practice.active=false;
+ practice.ended=true;practice.active=false;practice.turnBusy=false;
  if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}
- const outcome=practice.enemyHp<=0?'win':practice.playerHp<=0?'loss':practice.enemyHp<practice.playerHp?'win':practice.enemyHp>practice.playerHp?'loss':'draw';
+ const outcome=forcedOutcome||(practice.hero.hp<=0?'loss':practice.enemyHero.hp<=0?'win':practice.hero.hp/practice.hero.maxHp>=practice.enemyHero.hp/practice.enemyHero.maxHp?'win':'loss');
  const win=outcome==='win',adminMode=practice.mode==='admin';
  if(win&&!adminMode){
-  state.player.wins++;state.player.coins+=120;playerXp(45);levelUpPartner(state.active,35);
-  state.items.exp++;const used=practice.hero?.partnerId||state.active;
+  state.player.wins++;state.player.coins+=120;playerXp(45);levelUpPartner(practice.hero.partnerId,35);
+  state.items.exp++;const used=practice.hero.partnerId;
   if(state.progress[used])state.progress[used].defeats=(state.progress[used].defeats||0)+1;
   save();updateHud();
  }
  const root=$('#battle-result');
  if(root){
-  root.innerHTML='<div class="battle-result-panel"><div class="modal-eyebrow">'+(adminMode?'ADMIN TEST RESULT':'ARENA RESULT · 03:00')+'</div><h2>'+(win?'승리!':outcome==='draw'?'무승부':'패배')+'</h2><p>'+(adminMode?'관리자 시험 전투가 종료되었습니다. 플레이어 데이터와 진화 상태에는 반영되지 않았습니다.':win?'아레나 전투에서 승리했습니다. 코인 120개와 성장 보상을 획득했습니다.':outcome==='draw'?'3분 종료 · 두 거점의 체력이 같아 무승부입니다.':'상대에게 거점 체력 우위를 내주었습니다. 이동과 카드 배치를 바꾸어 다시 도전해 보세요.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button>'+(adminMode?'<button class="btn ghost" data-action="admin-room">관리자실</button>':'')+'</div></div>';
+  root.innerHTML='<div class="battle-result-panel duel-result"><div class="modal-eyebrow">'+(adminMode?'ADMIN DUEL RESULT':'ETERNIA · 1 VS 1')+'</div><h2>'+(win?'승리!':outcome==='draw'?'무승부':'패배')+'</h2><p>'+(adminMode?'관리자 시험 대전이 종료되었습니다. 저장 데이터에는 반영되지 않았습니다.':win?practice.enemyHero.name+'을(를) 이겼습니다. 코인 120개와 성장 보상을 획득했습니다.':outcome==='draw'?'제한 시간 종료 · 두 파트너의 남은 체력이 비슷합니다.':'아쉽게 패배했습니다. 파트너의 기술과 속성 상성을 바꿔 다시 도전해 보세요.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button>'+(adminMode?'<button class="btn ghost" data-action="admin-room">관리자실</button>':'')+'</div></div>';
   root.classList.remove('hidden');
  }
 }
-
 function returnToLobby(){
  stopPractice();practice=null;heldKeys.clear();cardPointerState=null;sendLocalPresence();
  document.body.classList.add('lobby-open');
@@ -1200,133 +1088,49 @@ function drawLobbyScene(w,h,time){
  vignette.addColorStop(0,'#02081500');vignette.addColorStop(1,'#020815aa');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
 }
 function drawBattleScene(w,h,time,p){
- const left=12,top=Math.max(112,Math.round(h*.145)),arenaW=w-24,arenaH=Math.max(250,h-top-160),bottom=top+arenaH,cx=left+arenaW*.5,mid=top+arenaH*.5;
- const own=ELEMENTS.find(item=>item.id===p.hero.element)||ELEMENTS[0];
- const foe=ELEMENTS.find(item=>item.id===p.enemyHero.element)||ELEMENTS[0];
- const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#081526');bg.addColorStop(.48,'#142d43');bg.addColorStop(1,'#060d1c');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- ctx.save();ctx.shadowColor='#000b';ctx.shadowBlur=26;
- roundedRect(ctx,left,top,arenaW,arenaH,22,'#102b3d','#e7d6b3cc',2);ctx.shadowBlur=0;
- const upper=ctx.createLinearGradient(0,top,0,mid);upper.addColorStop(0,foe.deep);upper.addColorStop(1,'#172f43');
- roundedRect(ctx,left+4,top+4,arenaW-8,arenaH*.5,17,upper);
- const lower=ctx.createLinearGradient(0,mid,0,bottom);lower.addColorStop(0,'#17374a');lower.addColorStop(1,own.deep);
- roundedRect(ctx,left+4,mid,arenaW-8,arenaH*.5-4,17,lower);
- ctx.save();ctx.globalAlpha=.14;ctx.fillStyle=foe.color;ctx.fillRect(left+5,top+5,arenaW-10,arenaH*.5-5);ctx.fillStyle=own.color;ctx.fillRect(left+5,mid,arenaW-10,arenaH*.5-5);ctx.restore();
- // Subtle formation guides: the whole half is walkable, not lane-locked.
- for(let i=1;i<5;i++){
-  const x=left+arenaW*i/5;ctx.strokeStyle='#e9f8ff10';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top+9);ctx.lineTo(x,bottom-9);ctx.stroke();
- }
- for(let i=1;i<7;i++){
-  const y=top+arenaH*i/8;ctx.strokeStyle='#e9f8ff0a';ctx.beginPath();ctx.moveTo(left+8,y);ctx.lineTo(left+arenaW-8,y);ctx.stroke();
- }
- ctx.setLineDash([8,8]);ctx.strokeStyle='#ffffff66';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(left+8,mid);ctx.lineTo(left+arenaW-8,mid);ctx.stroke();ctx.setLineDash([]);
- const river=ctx.createLinearGradient(0,mid-15,0,mid+15);river.addColorStop(0,'#3b93b4');river.addColorStop(.5,'#a0e7e5');river.addColorStop(1,'#28647f');
- roundedRect(ctx,left+5,mid-11,arenaW-10,22,8,river,'#d0f7ff88',1);
- for(let i=0;i<3;i++){ctx.globalAlpha=.25;ctx.strokeStyle='#e3ffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left+arenaW*(.12+i*.3),mid-4);ctx.quadraticCurveTo(left+arenaW*(.2+i*.3),mid+5,left+arenaW*(.28+i*.3),mid-3);ctx.stroke();}ctx.globalAlpha=1;
- const tower=(x,y,enemy,scale=1,core=false)=>{
-  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-  const element=enemy?foe:own,main=enemy?'#603f59':'#24586b',light=enemy?'#f2b1b3':'#b4f3e2';
-  const metal=ctx.createLinearGradient(-18,-26,19,25);metal.addColorStop(0,element.color);metal.addColorStop(.38,main);metal.addColorStop(1,'#0a1a2b');
-  ctx.shadowColor=element.color;ctx.shadowBlur=core?20:12;
-  roundedRect(ctx,-16,-22,32,44,8,metal,light);
-  poly(ctx,[[-20,-16],[-15,-31],[-7,-23],[0,-39],[7,-23],[15,-31],[20,-16]],main,light,2);
-  roundedRect(ctx,-7,-11,14,20,4,'#0c1e31',light,1);
-  drawCrystal(ctx,0,-5,core?8:5,light);
-  ctx.shadowBlur=0;ctx.strokeStyle='#ffffff66';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,22);ctx.lineTo(20,22);ctx.stroke();
-  ctx.restore();
- };
- tower(cx,top+31,true,1.1,true);tower(cx,bottom-31,false,1.1,true);
- tower(left+arenaW*.18,top+35,true,.56);tower(left+arenaW*.82,top+35,true,.56);
- tower(left+arenaW*.18,bottom-35,false,.56);tower(left+arenaW*.82,bottom-35,false,.56);
- const drawUnit=(unit,side,index)=>{
-  const px=left+unit.x*arenaW,py=top+unit.y*arenaH,el=ELEMENTS.find(item=>item.id===unit.element)||ELEMENTS[0];
-  ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#020b13';ctx.beginPath();ctx.ellipse(px,py+23,19,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  if((unit.rootUntil||0)>p.time){ctx.save();ctx.globalAlpha=.8;ctx.strokeStyle=el.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,23,0,Math.PI*2);ctx.stroke();drawSpark(ctx,px,py-25,5,el.color);ctx.restore();}
-  if(unit.attackFlash>0||unit.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,(unit.attackFlash||unit.hitFlash)*5);ctx.shadowColor=el.color;ctx.shadowBlur=18;drawSpark(ctx,px,py-8,8,el.color);ctx.restore();}
-  ctx.save();ctx.translate(px,py);if(side==='enemy')ctx.scale(-1,1);
-  drawCreature(unit.partnerId,unit.stage||1,0,0,.38,unit.walkPhase||time,true);
-  const equipped=side==='ally'?WEAPON_POOL.find(item=>item.name===state.equipped?.[unit.partnerId]):null;
-  if(equipped){ctx.save();ctx.scale(side==='enemy'?-1:1,1);ctx.fillStyle='#061323dd';ctx.strokeStyle=el.color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(18,-24,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(equipped.icon,18,-24);ctx.restore();}
-  ctx.restore();
-  const bw=43,bx=px-bw/2,by=py+28;roundedRect(ctx,bx,by,bw,4,3,'#06121ddd');roundedRect(ctx,bx,by,bw*Math.max(0,unit.hp/unit.maxHp),4,3,side==='ally'?'#9cf2d0':'#ff9d9d');
- };
- const drawHero=(fighter,side)=>{
-  const px=left+fighter.x*arenaW,py=top+fighter.y*arenaH,el=ELEMENTS.find(item=>item.id===fighter.element)||ELEMENTS[0];
-  ctx.save();ctx.globalAlpha=.24;ctx.fillStyle=el.color;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(px,py+25,38,10,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  if((fighter.rootUntil||0)>p.time){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(px,py,49,0,Math.PI*2);ctx.stroke();ctx.restore();}
-  if(fighter.guardUntil>p.time){
-   ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#e7fbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(px,py,48+Math.sin(time*9)*3,0,Math.PI*2);ctx.stroke();ctx.restore();
-  }
-  if(fighter.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(.7,fighter.hitFlash*2);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,43,0,Math.PI*2);ctx.fill();ctx.restore();}
-  ctx.save();ctx.translate(px,py);
+ const w2=w,h2=h,own=getElement(p.hero.partnerId),foe=getElement(p.enemyHero.partnerId);
+ const bg=ctx.createLinearGradient(0,0,w2,h2);bg.addColorStop(0,'#091425');bg.addColorStop(.48,'#16364b');bg.addColorStop(1,'#070e1d');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w2,h2);
+ const glow=(x,y,r,color)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color+'55');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);};
+ glow(w2*.25,h2*.55,Math.max(w2,h2)*.42,own.color);glow(w2*.75,h2*.35,Math.max(w2,h2)*.42,foe.color);
+ ctx.save();
+ ctx.globalAlpha=.22;ctx.strokeStyle='#eaf8ff';ctx.lineWidth=1;
+ for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(w2*.5,h2*.52,Math.min(w2,h2)*(.18+i*.075),Math.min(w2,h2)*(.07+i*.028),0,0,Math.PI*2);ctx.stroke();}
+ ctx.restore();
+ const floorY=h2*.72;
+ const floor=ctx.createRadialGradient(w2*.5,floorY,8,w2*.5,floorY,Math.max(w2,h2)*.55);
+ floor.addColorStop(0,'#527184');floor.addColorStop(.55,'#203e52');floor.addColorStop(1,'#0b1929');
+ ctx.fillStyle=floor;ctx.beginPath();ctx.ellipse(w2*.5,floorY,w2*.48,h2*.23,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#e8f7ff55';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(w2*.5,floorY,w2*.42,h2*.185,0,0,Math.PI*2);ctx.stroke();
+ const drawDuelist=(fighter,side)=>{
+  const x=w2*(side==='ally'?.29:.71),y=h2*(side==='ally'?.61:.34),el=getElement(fighter.partnerId);
+  ctx.save();ctx.globalAlpha=.34;ctx.fillStyle=el.color;ctx.shadowColor=el.color;ctx.shadowBlur=28;ctx.beginPath();ctx.ellipse(x,y+55,63,16,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if(fighter.guardUntil>p.time){ctx.save();ctx.strokeStyle='#effbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(x,y,65,74,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  if(fighter.rootUntil>p.time){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.beginPath();ctx.ellipse(x,y,60,72,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  ctx.save();ctx.translate(x+(fighter.attackFlash>0?(side==='ally'?1:-1)*Math.sin(time*30)*11:0),y);
   if(side==='enemy')ctx.scale(-1,1);
-  if(fighter.attackFlash>0){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=4;ctx.shadowColor=el.color;ctx.shadowBlur=16;ctx.globalAlpha=Math.min(1,fighter.attackFlash*3);ctx.beginPath();ctx.arc(0,0,59,-.9,.75);ctx.stroke();ctx.restore();}
-  drawCreature(fighter.partnerId,fighter.stage,0,0,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');
-  const equipped=side==='ally'?WEAPON_POOL.find(item=>item.name===state.equipped?.[fighter.partnerId]):null;
-  if(equipped){
-   ctx.save();ctx.scale(side==='enemy'?-1:1,1);ctx.fillStyle='#061323dd';ctx.strokeStyle=el.color;ctx.lineWidth=1;
-   ctx.beginPath();ctx.arc(34,-34,11,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(equipped.icon,34,-34);ctx.restore();
-  }
+  if(fighter.hitFlash>0){ctx.globalAlpha=.45;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,55,65,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+  drawCreature(fighter.partnerId,fighter.stage,0,0,side==='ally'?1.02:1.05,fighter.walkPhase||time,false);
+  if(fighter.attackFlash>0){ctx.strokeStyle=el.color;ctx.lineWidth=5;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(0,0,67,-.8,.8);ctx.stroke();}
   ctx.restore();
-  const bw=70,bx=px-bw/2,by=py+51;
-  roundedRect(ctx,bx,by,bw,7,4,'#071420ed','#ffffff55',1);roundedRect(ctx,bx+1,by+1,(bw-2)*Math.max(0,fighter.hp/fighter.maxHp),5,3,side==='ally'?el.color:el.color);
-  ctx.save();ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#020812';ctx.shadowBlur=6;ctx.fillText(fighter.name,px,by+18);ctx.font='800 7px system-ui';ctx.fillStyle=el.color;ctx.fillText(side==='ally'?'MY PARTNER':'RIVAL PARTNER',px,by+28);ctx.restore();
+  ctx.save();ctx.textAlign='center';ctx.font='900 12px system-ui';ctx.fillStyle='#f5fbff';ctx.shadowColor='#020913';ctx.shadowBlur=8;ctx.fillText(fighter.name,x,y+89);ctx.font='800 9px system-ui';ctx.fillStyle=el.color;ctx.fillText(el.name+' 속성',x,y+103);ctx.restore();
  };
- // Team side emblems keep each element visible from its own battle perspective.
- ctx.save();ctx.globalAlpha=.8;ctx.font='900 10px system-ui';ctx.textAlign='left';ctx.fillStyle=foe.color;ctx.fillText(foe.icon+' '+foe.name+' FIELD',left+14,top+19);ctx.textAlign='right';ctx.fillStyle=own.color;ctx.fillText(own.icon+' '+own.name+' FIELD',left+arenaW-14,bottom-12);ctx.restore();
- p.enemyUnits.forEach((unit,index)=>drawUnit(unit,'enemy',index));
- p.allyUnits.forEach((unit,index)=>drawUnit(unit,'ally',index));
- drawHero(p.enemyHero,'enemy');drawHero(p.hero,'ally');
- // Element-coded projectile trails.
+ drawDuelist(p.enemyHero,'enemy');drawDuelist(p.hero,'ally');
  for(const bolt of p.projectiles){
-  const px=left+bolt.x*arenaW,py=top+bolt.y*arenaH,ex=left+bolt.targetX*arenaW,ey=top+bolt.targetY*arenaH;
-  const color=ELEMENT_COLORS[bolt.element]||'#fff';
-  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=bolt.kind==='basic'?3:5;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.globalAlpha=.88;
-  ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(ex-px)*.55,py+(ey-py)*.55);ctx.stroke();
-  ellipse(ctx,px,py,bolt.kind==='basic'?4:6,bolt.kind==='basic'?4:6,'#fff',color,2);ctx.restore();
- }
- for(const zone of p.damageZones||[]){
-  const px=left+zone.x*arenaW,py=top+zone.y*arenaH,rad=zone.radius*Math.min(arenaW,arenaH);
-  ctx.save();ctx.globalAlpha=.2+.08*Math.sin(time*7);ctx.fillStyle='#ff703b';ctx.shadowColor='#ff6237';ctx.shadowBlur=12;
-  ctx.beginPath();ctx.ellipse(px,py,rad,rad*.42,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffc16e';ctx.lineWidth=2;ctx.stroke();
-  ctx.restore();
- }
- for(const zone of p.regenZones||[]){
-  const px=left+zone.x*arenaW,py=top+zone.y*arenaH,rad=zone.radius*Math.min(arenaW,arenaH);
-  ctx.save();ctx.globalAlpha=.22+.07*Math.sin(time*5);ctx.strokeStyle='#a9f58d';ctx.shadowColor='#8af58f';ctx.shadowBlur=10;ctx.lineWidth=2;
-  ctx.beginPath();ctx.ellipse(px,py,rad,rad*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  const x=w2*bolt.x,y=h2*bolt.y,col=(ELEMENTS.find(e=>e.id===bolt.element)||ELEMENTS[0]).color;
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=18;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(w2*bolt.fromX,h2*bolt.fromY);ctx.lineTo(x,y);ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  for(const effect of p.effects){
-  const ratio=Math.max(0,effect.life/effect.maxLife),px=left+effect.x*arenaW,py=top+effect.y*arenaH,color=ELEMENT_COLORS[effect.element]||'#fff';
-  ctx.save();ctx.globalAlpha=ratio;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.lineWidth=3;
-  const radius=(1-ratio)*effect.radius*Math.min(arenaW,arenaH)+8;
-  ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.stroke();
-  if(effect.type==='guard'||effect.type==='heal'){ctx.beginPath();ctx.arc(px,py,radius*.58,0,Math.PI*2);ctx.stroke();}
-  if(effect.type==='root'){
-   ctx.strokeStyle=effect.element==='water'?'#c5f4ff':'#b8f08d';ctx.lineWidth=3;
-   for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(px,py,radius*(.48+k*.17),time*.7+k*1.4,time*.7+k*1.4+1.2);ctx.stroke();}
-   for(let k=0;k<4;k++)drawSpark(ctx,px+Math.cos(k*1.57+time)*radius*.72,py+Math.sin(k*1.57+time)*radius*.72,4,color);
-  }
-  if(effect.type==='knockback'){
-   ctx.strokeStyle='#ffe2ac';ctx.lineWidth=3;ctx.beginPath();
-   for(let k=-1;k<=1;k++){ctx.moveTo(px+k*radius*.4,py-radius*.65);ctx.lineTo(px+k*radius*.15,py-radius*.1);ctx.lineTo(px+k*radius*.5,py+radius*.55);}ctx.stroke();
-  }
-  if(effect.type==='slash'){
-   ctx.strokeStyle='#fff1c5';ctx.lineWidth=5;ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(px-radius*.65,py+radius*.6);ctx.lineTo(px+radius*.65,py-radius*.6);ctx.stroke();
-   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-radius*.45,py+radius*.65);ctx.lineTo(px+radius*.8,py-radius*.45);ctx.stroke();
-  }
-  if(effect.type==='spell'||effect.type==='impact'||effect.type==='hit'){for(let k=0;k<5;k++)drawSpark(ctx,px+Math.cos(k*1.256+time*3)*radius,py+Math.sin(k*1.256+time*3)*radius,4,color);}
-  if(effect.element==='fire'){drawFlame(ctx,px-radius*.55,py-radius*.25,8,color,'#fff0b8');drawFlame(ctx,px+radius*.52,py+radius*.18,7,color,'#fff0b8');}
-  else if(effect.element==='water'){ctx.strokeStyle='#d8fbff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(px,py,radius*.7,radius*.33,time*2,0,Math.PI*2);ctx.stroke();}
-  else if(effect.element==='grass'){drawLeaf(ctx,px-radius*.45,py-radius*.3,.65,color,-.8);drawLeaf(ctx,px+radius*.45,py+radius*.25,.65,'#e3ffc2',.8);}
-  else if(effect.element==='lightning'){ctx.strokeStyle='#f4eaff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px-radius*.35,py-radius*.45);ctx.lineTo(px+radius*.05,py-radius*.08);ctx.lineTo(px-radius*.12,py+radius*.08);ctx.lineTo(px+radius*.38,py+radius*.45);ctx.stroke();}
-  else if(effect.element==='earth'){drawCrystal(ctx,px-radius*.42,py+radius*.12,8,color);drawCrystal(ctx,px+radius*.4,py-radius*.15,9,'#ffe8bd');}
+  const x=w2*effect.x,y=h2*effect.y,col=(ELEMENTS.find(e=>e.id===effect.element)||ELEMENTS[0]).color;
+  const ratio=Math.max(0,effect.life/effect.maxLife);
+  ctx.save();ctx.globalAlpha=ratio;ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=20;ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(x,y,(1-ratio)*60+8,0,Math.PI*2);ctx.stroke();
+  for(let i=0;i<6;i++){const angle=i*Math.PI/3+time*2;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x+Math.cos(angle)*32*ratio,y+Math.sin(angle)*32*ratio,3,0,Math.PI*2);ctx.fill();}
   ctx.restore();
  }
- const gloss=ctx.createLinearGradient(left,top,left,bottom);gloss.addColorStop(0,'#ffffff15');gloss.addColorStop(.2,'#ffffff04');gloss.addColorStop(.52,'#ffffff00');gloss.addColorStop(1,'#01090f35');
- roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,16,gloss);ctx.strokeStyle='#f8e5bf66';ctx.lineWidth=1;roundedRect(ctx,left+5,top+5,arenaW-10,arenaH-10,15,null,'#f8e5bf55');
- const vignette=ctx.createRadialGradient(w*.5,h*.48,Math.min(w,h)*.2,w*.5,h*.48,Math.max(w,h)*.7);vignette.addColorStop(0,'#03101900');vignette.addColorStop(1,'#02081355');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
- ctx.restore();
+ const banner=ctx.createLinearGradient(0,h2*.84,0,h2);banner.addColorStop(0,'#07132100');banner.addColorStop(1,'#050b17cc');ctx.fillStyle=banner;ctx.fillRect(0,h2*.82,w2,h2*.18);
 }
 function drawWorld(ms){
  if(document.hidden){lastFrame=ms;lastRender=ms;requestAnimationFrame(drawWorld);return;}
