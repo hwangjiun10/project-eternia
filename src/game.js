@@ -756,7 +756,9 @@ function useCard(id,aim=null){
  p.energy-=card.cost;let message='';const radius=card.effect==='damage'?.16:.14;
  const multiplier=getElementMultiplier(card.element,p.enemyElement);
  if(card.effect==='summon'){
-  const partner=getPartner(p.hero.partnerId),stage=p.hero.stage,stats=state.owned.includes(partner.id)?getStats(partner.id):{체력:100,공격:65,속도:60};
+  const partner=card.id==='summon'?getPartner(p.hero.partnerId):(PARTNERS.find(item=>item.element===card.element)||getPartner(p.hero.partnerId));
+  const stage=card.id==='summon'?p.hero.stage:(state.progress[partner.id]?.stage||1);
+  const stats=state.owned.includes(partner.id)?getStats(partner.id):{체력:100,공격:65,속도:60};
   const maxHp=Math.round(125+stats.체력*.45+stage*20);
   p.allyUnits.push({name:partner.forms[stage-1],partnerId:partner.id,stage,icon:ICONS[partner.id]||'✦',
    element:partner.element,x:target.x,y:target.y,hp:maxHp,maxHp,dps:18+stats.공격*.13,speed:.13+stats.속도*.0004,
