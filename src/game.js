@@ -494,7 +494,9 @@ function applyHit(target,damage,sourceElement){
  const advantage=getElementMultiplier(sourceElement,target.element);
  const amount=Math.max(1,Math.round(damage*advantage));
  const guarded=target.guardUntil>practice.time;
- const taken=guardDamage(amount,guarded);
+ const mitigated=guardDamage(amount,guarded);
+ const absorbed=Math.min(target.shield||0,mitigated);target.shield=Math.max(0,(target.shield||0)-absorbed);
+ const taken=Math.max(0,mitigated-absorbed);
  target.hp=Math.max(0,target.hp-taken);
  target.hitFlash=.28;
  addCombatEffect(guarded?'guard-hit':'hit',target.x,target.y,sourceElement,.09,.42);
@@ -633,7 +635,7 @@ function stepPractice(dt){
  const enemyTargetX=Math.min(.94,Math.max(.06,hero.x));
  enemyHero.x+=Math.sign(enemyTargetX-enemyHero.x)*Math.min(Math.abs(enemyTargetX-enemyHero.x),enemyHero.speed*dt*.66);
  enemyHero.y=Math.min(.43,Math.max(.13,enemyHero.y));
- hero.attackFlash=Math.max(0,hero.attackFlash-dt);hero.hitFlash=Math.max(0,hero.hitFlash-dt);hero.skillPose=Math.max(0,hero.skillPose-dt);
+ hero.walkPhase+=dt*10;enemyHero.walkPhase+=dt*8;hero.attackFlash=Math.max(0,hero.attackFlash-dt);hero.hitFlash=Math.max(0,hero.hitFlash-dt);hero.skillPose=Math.max(0,hero.skillPose-dt);
  enemyHero.attackFlash=Math.max(0,enemyHero.attackFlash-dt);enemyHero.hitFlash=Math.max(0,enemyHero.hitFlash-dt);enemyHero.skillPose=Math.max(0,enemyHero.skillPose-dt);
  if(Math.abs(hero.x-enemyHero.x)<.34){
   fireFighterAttack(hero,enemyHero,'ally');fireFighterAttack(enemyHero,hero,'enemy');
@@ -798,7 +800,7 @@ function resize(){
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.setTransform(d,0,0,d,0,0);
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',()=>{resize();syncArenaDropBounds();});resize();
 function colorMix(hex,alpha){return hex+Math.round(alpha*255).toString(16).padStart(2,'0');}
 function roundedRect(c,x,y,w,h,r,fill,stroke){
  c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
@@ -1175,15 +1177,15 @@ requestAnimationFrame(drawWorld);
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase();
  if(!practice||!practice.active)return;
- if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();
- if(key==='arrowleft'||key==='a'){practice.selectedLane=0;updatePracticeHud();}
- else if(key==='arrowright'||key==='d'){practice.selectedLane=1;updatePracticeHud();}
- else if(key==='arrowup'||key==='w'){practice.deployOffset=Math.min(.22,practice.deployOffset+.025);updatePracticeHud();}
- else if(key==='arrowdown'||key==='s'){practice.deployOffset=Math.max(0,practice.deployOffset-.025);updatePracticeHud();}
- else if(['1','2','3','4'].includes(key)){const card=practice.hand[Number(key)-1];if(card)useCard(card);}
+ if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d'].includes(key))e.preventDefault();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))heldKeys.add(key);
+ if(['1','2','3','4'].includes(key)){const card=practice.hand[Number(key)-1];if(card)selectBattleCard(card);}
+ else if(key===' '||key==='j')basicAction('attack');
+ else if(key==='q')basicAction('guard');
  else if(key==='escape')returnToLobby();
 });
-window.addEventListener('blur',()=>{joy={x:0,y:0,active:false};if(touchKnob)touchKnob.style.transform='translate(0,0)';save();});
+window.addEventListener('keyup',e=>heldKeys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>{joy={x:0,y:0,active:false};heldKeys.clear();cardPointerState=null;if(touchKnob)touchKnob.style.transform='translate(0,0)';save();});
 window.addEventListener('pagehide',save);
 touchZone.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;touchZone.setPointerCapture(e.pointerId);moveJoy(e);});
 touchZone.addEventListener('pointermove',e=>{if(joy.active)moveJoy(e);});
@@ -1192,16 +1194,43 @@ function moveJoy(e){
  let x=(e.clientX-cx)/36,y=(e.clientY-cy)/36,mag=Math.hypot(x,y);
  if(mag>1){x/=mag;y/=mag;}
  joy.x=x;joy.y=y;touchKnob.style.transform='translate('+x*25+'px,'+y*25+'px)';
- if(practice&&practice.active){
-  if(x<-.2)practice.selectedLane=0;else if(x>.2)practice.selectedLane=1;
-  practice.deployOffset=Math.max(0,Math.min(.22,(-y+1)*.11));
-  updatePracticeHud();
- }
+ if(practice&&practice.active)updatePracticeHud();
 }
 function stopJoy(){joy={x:0,y:0,active:false};touchKnob.style.transform='translate(0,0)';}
 touchZone.addEventListener('pointerup',stopJoy);touchZone.addEventListener('pointercancel',stopJoy);
 
 document.addEventListener('input',e=>{if(e.target?.id==='master-volume'){setMasterVolume(e.target.value);}});
+const arenaDropTarget=$('#arena-drop-target');
+if(arenaDropTarget){
+ arenaDropTarget.addEventListener('click',e=>{
+  if(!practice||!practice.active||!practice.selectedCard)return;
+  const rect=arenaDropTarget.getBoundingClientRect();
+  useCard(practice.selectedCard,{x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height});
+ });
+}
+document.addEventListener('pointerdown',e=>{
+ const cardNode=e.target.closest('.arena-card');
+ if(!cardNode||cardNode.disabled||!practice||!practice.active)return;
+ cardPointerState={id:cardNode.dataset.id,startX:e.clientX,startY:e.clientY,dragging:false};
+ practice.selectedCard=cardPointerState.id;renderBattleHand();
+});
+document.addEventListener('pointermove',e=>{
+ if(!cardPointerState)return;
+ if(!cardPointerState.dragging&&Math.hypot(e.clientX-cardPointerState.startX,e.clientY-cardPointerState.startY)>9)cardPointerState.dragging=true;
+ const ghost=$('#battle-drag-ghost');
+ if(ghost&&cardPointerState.dragging){ghost.textContent=CARDS.find(card=>card.id===cardPointerState.id)?.name||'SKILL';ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';ghost.classList.add('visible');}
+});
+document.addEventListener('pointerup',e=>{
+ if(!cardPointerState)return;
+ const dragged=cardPointerState.dragging,id=cardPointerState.id;cardPointerState=null;
+ const ghost=$('#battle-drag-ghost');if(ghost)ghost.classList.remove('visible');
+ if(!dragged)return;
+ suppressCardClickUntil=Date.now()+450;
+ const target=$('#arena-drop-target'),rect=target?.getBoundingClientRect();
+ if(rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
+  useCard(id,{x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height});
+ }else toast('카드를 전장 안에 드롭해야 발동합니다.');
+});
 document.addEventListener('click',e=>{
  const starter=e.target.closest('[data-starter]');
  if(starter){chooseStarter(starter.dataset.starter);return;}
@@ -1241,7 +1270,10 @@ document.addEventListener('click',e=>{
  else if(a==='admin-test')startAdminTrial(id,Number(btn.dataset.stage)||1);
  else if(a==='battle')openBattle();
  else if(a==='start-practice')startPractice();
- else if(a==='use-card')useCard(id);
+ else if(a==='use-card'){if(Date.now()<suppressCardClickUntil)return;selectBattleCard(id);}
+ else if(a==='basic-attack')basicAction('attack');
+ else if(a==='basic-guard')basicAction('guard');
+ else if(a==='admin-room')openAdminRoom();
  else if(a==='leave-practice')returnToLobby();
  else if(a==='close')closeModal();
  else if(a==='reload-game')window.location.reload();
