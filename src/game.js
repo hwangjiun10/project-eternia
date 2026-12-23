@@ -340,31 +340,89 @@ function openProfile(){
  openModal('TRAVELER PROFILE','모험가 정보','이 기기에 저장되는 로컬 프로필입니다.',
  '<div class="detail-layout"><div class="hero-art"><span class="big-symbol">✦</span></div><div><div class="list-row"><span>닉네임</span><strong>'+safeText(state.player.nickname)+'</strong></div><label class="muted" for="nickname-input">닉네임 변경</label><input id="nickname-input" maxlength="12" value="'+safeText(state.player.nickname)+'" style="display:block;width:100%;padding:10px;margin:8px 0;background:#ffffff0a;color:white;border:1px solid #ffffff33;border-radius:9px"><button class="btn" data-action="save-nickname">변경 저장</button><div class="list-row"><span>플레이어 레벨</span><strong>'+state.player.level+'</strong></div><div class="list-row"><span>승리 횟수</span><strong>'+state.player.wins+'</strong></div><div class="list-row"><span>보유 파트너</span><strong>'+state.owned.length+' / 15</strong></div></div></div>');
 }
+function openElementGuide(){
+ const rows=ELEMENTS.map(element=>{
+  const counter=ADVANTAGE[element.id];
+  const weak=ELEMENTS.find(candidate=>ADVANTAGE[candidate.id]===element.id);
+  return '<div class="element-guide-row"><span class="element-guide-icon" style="--el:'+element.color+'">'+element.icon+'</span><div><b>'+element.name+' 속성</b><small>우위: '+(ELEMENTS.find(item=>item.id===counter)?.name||'-')+' 속성 · '+(weak?.name||'-')+' 속성에 불리</small></div><strong>1.35×</strong></div>';
+ }).join('');
+ openModal('ELEMENT MATCHUP','속성 상성 안내','속성 우위는 피해량 1.35배, 불리한 상성은 0.75배로 적용됩니다.',
+ '<div class="element-guide-list">'+rows+'</div><div class="element-cycle-note">불 → 풀 → 땅 → 번개 → 물 → 불</div><div class="notice">같은 속성끼리는 기본 피해량 1.0배입니다. 카드와 파트너의 속성을 확인한 뒤 상대 진영에 배치하세요.</div>');
+}
+function openEvolutionGuide(){
+ const p=getPartner(),pr=getProgress();
+ const rows=p.forms.map((name,index)=>{
+  const stage=index+1;
+  const req=stage<5?getEvolutionRequirement(stage,p.element):null;
+  return '<div class="evolution-guide-row '+(stage===pr.stage?'current':'')+'"><div class="evolution-guide-stage">STAGE '+stage+'</div><b>'+name+'</b><small>'+(req?'레벨 '+req.requiredLevel+' · '+req.stoneCount+'개 성장석':'최종 진화')+'</small></div>';
+ }).join('');
+ openModal('EVOLUTION SYSTEM','진화 안내','현재 대표 파트너 '+p.species+'의 다섯 단계 성장 경로입니다.',
+ '<div class="evolution-guide-hero"><canvas class="partner-preview" data-partner="'+p.id+'" data-stage="'+pr.stage+'" width="220" height="140"></canvas><div><b>'+p.forms[pr.stage-1]+'</b><small>현재 '+pr.stage+' / 5단계 · Lv.'+pr.level+'</small></div></div><div class="evolution-guide-list">'+rows+'</div><div class="notice">진화는 레벨 조건과 해당 속성 성장석을 모두 충족해야 합니다. 조건 충족 후 파트너 메뉴의 진화 제단에서 진행할 수 있습니다.</div>');
+}
 function openSettings(){
  openModal('SYSTEM SETTINGS','설정','전투 중심 프로토타입의 화면 방향·저장 방식·조작 방법입니다.',
  '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>1~4 카드 사용 · W/S 공격로 선택</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱으로 공격로·배치 위치 선택</strong></div><div class="list-row"><span>그래픽</span><strong>2D 캐릭터 그림 · 두 공격로 실시간 아레나</strong></div><div class="notice">브라우저가 허용하지 않으면 화면 방향을 강제로 고정할 수 없습니다. 세로 화면에서는 기기를 가로로 돌려 주세요.</div>');
 }
-let practice=null,practiceTimer=0;
-function stopPractice(){if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}if(practice&&practice.active)practice.active=false;}
+let practice=null,practiceTimer=0,matchCountdownTimers=[];
+function clearMatchCountdown(){
+ matchCountdownTimers.forEach(timer=>clearTimeout(timer));
+ matchCountdownTimers=[];
+ const node=$('#match-countdown');
+ if(node)node.classList.add('hidden');
+}
+function stopPractice(){
+ if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}
+ clearMatchCountdown();
+ if(practice){practice.active=false;practice.countdown=false;}
+}
 function openBattle(){modalRoot.classList.add('hidden');startPractice();}
-function startPractice(mode='cpu'){
- if(practice&&practice.active)return;
- if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
- const enemyElement=ADVANTAGE[getPartner().element]||'grass';
- const enemyPartner=PARTNERS.find(partner=>partner.element===enemyElement)||PARTNERS[0];
- practice={
-  active:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
-  shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],enemyElement,
-  enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
-  deck:state.deck.slice(),hand:state.deck.slice(0,4),deckCursor:4
- };
- renderPractice();
+function beginTimedMatch(){
+ if(!practice||practice.ended)return;
+ practice.countdown=false;
+ practice.active=true;
+ const overlay=$('#match-countdown');
+ if(overlay)overlay.classList.add('hidden');
  practiceTimer=setInterval(()=>{
   if(!practice||!practice.active)return;
   stepPractice(.25);
   if(practice.enemyHp<=0||practice.playerHp<=0||practice.time>=180){finishPractice();return;}
   updatePracticeHud();
  },250);
+}
+function runMatchCountdown(){
+ const overlay=$('#match-countdown'),number=$('#countdown-number');
+ if(!overlay||!number){beginTimedMatch();return;}
+ const sequence=['3','2','1','START'];
+ overlay.classList.remove('hidden','start-word','pulse');
+ const display=(value)=>{
+  if(!practice||!practice.countdown)return;
+  number.textContent=value;
+  overlay.classList.toggle('start-word',value==='START');
+  overlay.classList.remove('pulse');
+  void overlay.offsetWidth;
+  overlay.classList.add('pulse');
+ };
+ sequence.forEach((value,index)=>{
+  matchCountdownTimers.push(setTimeout(()=>display(value),index*800));
+ });
+ matchCountdownTimers.push(setTimeout(()=>{
+  matchCountdownTimers=[];
+  beginTimedMatch();
+ },3200));
+}
+function startPractice(mode='cpu'){
+ if(practice&&(practice.active||practice.countdown))return;
+ if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
+ const enemyElement=ADVANTAGE[getPartner().element]||'grass';
+ const enemyPartner=PARTNERS.find(partner=>partner.element===enemyElement)||PARTNERS[0];
+ practice={
+  active:false,countdown:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
+  shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],enemyElement,
+  enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
+  deck:state.deck.slice(),hand:state.deck.slice(0,4),deckCursor:4
+ };
+ renderPractice();
+ runMatchCountdown();
 }
 function renderBattleHand(){
  if(!practice)return;
@@ -381,7 +439,7 @@ function renderPractice(){
  const ui=$('#battle-ui-content');
  $('#battle-screen').classList.remove('hidden');
  $('#ui').classList.add('in-battle');
- ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>CPU 대전 · LOCAL AI</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">00:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 좌측 또는 우측 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱 좌우: 공격로 · 위아래: 배치 깊이</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="battle-result-shade hidden" id="battle-result"></div>';
+ ui.innerHTML='<header class="battle-topline"><div class="battle-title-lockup"><b>ETERNIA ARENA</b><small>CPU 대전 · LOCAL AI</small></div><div class="battle-core-group"><div class="battle-core enemy"><div class="battle-core-head"><span>상대 거점</span><b><span id="e-hp">1000</span></b></div><div class="progress"><i id="e-bar" style="width:100%"></i></div></div><div class="battle-clock" id="battle-time">03:00</div><div class="battle-core ally"><div class="battle-core-head"><span>내 거점</span><b><span id="p-hp">1000</span></b></div><div class="progress"><i id="p-bar" style="width:100%"></i></div></div></div><button class="battle-exit" data-action="leave-practice">전투 종료</button></header><div class="battle-logline" id="battle-log">카드를 선택해 좌측 또는 우측 공격로에 파트너를 소환하세요.</div><div class="battle-placement"><div class="battle-lane-label" id="lane-label">상단 공격로 선택</div><div class="battle-lane-label">조이스틱 좌우: 공격로 · 위아래: 배치 깊이</div></div><section class="battle-bottom-panel"><div class="battle-card-hand" id="card-hand"></div><div class="battle-energy-panel"><div class="battle-energy-value"><span id="energy-label">5.0</span><small> / 10</small></div><div class="battle-energy-track"><i id="energy-bar" style="width:50%"></i></div><div class="battle-next-card" id="next-card">다음 카드</div></div></section><div class="match-countdown" id="match-countdown"><div class="countdown-rings"></div><small>ARENA BATTLE</small><strong id="countdown-number">3</strong><span>PREPARE YOUR PARTNER</span></div><div class="battle-result-shade hidden" id="battle-result"></div>';
  renderBattleHand();updatePracticeHud();
 }
 function updatePracticeHud(){
@@ -906,6 +964,8 @@ document.addEventListener('click',e=>{
  else if(a==='begin-adventure')startAdventure();
  else if(a==='cpu-match')beginCpuMatch();
  else if(a==='online-match')openOnlineLobby();
+ else if(a==='element-guide')openElementGuide();
+ else if(a==='evolution-guide')openEvolutionGuide();
  else if(a==='partner')openPartnerMenu();
  else if(a==='partner-detail')partnerDetail(id);
  else if(a==='codex')openCodex();
@@ -947,11 +1007,17 @@ function initializeIntro(){
  document.body.classList.add('intro-open','lobby-open');
  renderPartnerPreviews(screen);
  const began=Date.now(),duration=5000;
+ let impactTriggered=false;
  const progressTimer=setInterval(()=>{
   const ratio=Math.min(1,(Date.now()-began)/duration);
   if(fill)fill.style.width=(ratio*100)+'%';
   if(percent)percent.textContent=Math.round(ratio*100)+'%';
-  if(ratio>=1){clearInterval(progressTimer);screen.classList.add('ready');button.disabled=false;}
+  if(ratio>=.84&&!impactTriggered){impactTriggered=true;screen.classList.add('impact');}
+  if(ratio>=1){
+   clearInterval(progressTimer);
+   screen.classList.add('ready');
+   button.disabled=false;
+  }
  },40);
  button.addEventListener('click',()=>{
   if(button.disabled)return;
