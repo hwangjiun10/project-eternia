@@ -624,3 +624,7 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
 @media(prefers-reduced-motion:reduce){
  .evolution-cine-burst .evolution-cine-core canvas{animation-duration:.01ms!important;animation-delay:0ms!important;opacity:1!important;transform:none!important}
 }
+
+/* Always reserve a visible start control, including during asset loading. */
+#intro-screen .intro-start{opacity:1;pointer-events:auto;transform:none;z-index:5}
+#intro-screen .intro-start:disabled{opacity:.72;cursor:wait}
