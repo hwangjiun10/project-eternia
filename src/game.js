@@ -1257,6 +1257,12 @@ function drawBattleScene(w,h,time,p){
   if(side==='enemy')ctx.scale(-1,1);
   if(fighter.attackFlash>0){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=4;ctx.shadowColor=el.color;ctx.shadowBlur=16;ctx.globalAlpha=Math.min(1,fighter.attackFlash*3);ctx.beginPath();ctx.arc(0,0,59,-.9,.75);ctx.stroke();ctx.restore();}
   drawCreature(fighter.partnerId,fighter.stage,0,0,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');
+  const equipped=side==='ally'?WEAPON_POOL.find(item=>item.name===state.equipped?.[fighter.partnerId]):null;
+  if(equipped){
+   ctx.save();ctx.scale(side==='enemy'?-1:1,1);ctx.fillStyle='#061323dd';ctx.strokeStyle=el.color;ctx.lineWidth=1;
+   ctx.beginPath();ctx.arc(34,-34,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(equipped.icon,34,-34);ctx.restore();
+  }
   ctx.restore();
   const bw=70,bx=px-bw/2,by=py+51;
   roundedRect(ctx,bx,by,bw,7,4,'#071420ed','#ffffff55',1);roundedRect(ctx,bx+1,by+1,(bw-2)*Math.max(0,fighter.hp/fighter.maxHp),5,3,side==='ally'?el.color:el.color);
