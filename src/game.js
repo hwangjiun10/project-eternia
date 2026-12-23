@@ -29,6 +29,8 @@ if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.bo
 
 const STARTERS = ['ashcat','droplet','mossdeer','rockboar'];
 const PARTNER_ART = Object.create(null);
+let partnerSheetReady=false;
+let partnerSheetFailed=false;
 const ICONS = {
  ashcat:'🐈',emberbird:'🐦',magma:'🌋',droplet:'🦭',coralserpent:'🐉',mistjelly:'🪼',
  mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',thunderwolf:'🐺',thunderbird:'🦅',
@@ -1384,10 +1386,11 @@ function preloadReferenceSheet(){
    const sprite=extractPartner(sheet,partner.id,stage);
    if(sprite)PARTNER_ART[partner.id+'-'+stage]=sprite;
   }
+  partnerSheetReady=true;
   queuePartnerArtRefresh();
  };
- sheet.onerror=()=>console.warn('Reference sheet missing; using existing artwork.');
- sheet.src=new URL('../assets/partners/reference-sheet.png',import.meta.url).href;
+ sheet.onerror=()=>{partnerSheetFailed=true;reportRuntimeIssue('새 도감 이미지 파일을 불러오지 못했습니다. 네트워크를 확인하고 새로고침해 주세요.');};
+ sheet.src=new URL('../assets/partners/reference-sheet.png?art=20261224',import.meta.url).href;
 }
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
@@ -1414,8 +1417,8 @@ function initializeIntro(){
   if(ratio>=.84&&!impactTriggered){impactTriggered=true;screen.classList.add('impact');}
   if(ratio>=1){
    clearInterval(progressTimer);
-   screen.classList.add('ready');
-   button.disabled=false;
+   if(partnerSheetReady){screen.classList.add('ready');button.disabled=false;}
+   else if(partnerSheetFailed){screen.classList.add('art-error');button.disabled=true;if(percent)percent.textContent='ART ERROR';}
   }
  },40);
  button.addEventListener('click',()=>{
