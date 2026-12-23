@@ -47,5 +47,20 @@ export function extractPartner(sheet,id,stage){
  minX=Math.max(0,minX-1);minY=Math.max(0,minY-1);maxX=Math.min(w-1,maxX+1);maxY=Math.min(h-1,maxY+1);
  const trimmed=document.createElement('canvas');trimmed.width=maxX-minX+1;trimmed.height=maxY-minY+1;
  trimmed.getContext('2d').drawImage(out,minX,minY,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
+ // Mild unsharp mask: strengthen original illustration edges without inventing detail.
+ const tc=trimmed.getContext('2d',{willReadFrequently:true});
+ const ti=tc.getImageData(0,0,trimmed.width,trimmed.height),td=ti.data;
+ const source=new Uint8ClampedArray(td),tw=trimmed.width,th=trimmed.height;
+ for(let y=1;y<th-1;y++)for(let x=1;x<tw-1;x++){
+  const i=(y*tw+x)*4;if(source[i+3]<200)continue;
+  const neighbours=[i-4,i+4,i-tw*4,i+tw*4].filter(k=>source[k+3]>200);
+  if(neighbours.length<3)continue;
+  for(let channel=0;channel<3;channel++){
+   let average=0;for(const k of neighbours)average+=source[k+channel];
+   average/=neighbours.length;
+   td[i+channel]=Math.max(0,Math.min(255,source[i+channel]*1.12-average*.12));
+  }
+ }
+ tc.putImageData(ti,0,0);
  return trimmed;
 }
