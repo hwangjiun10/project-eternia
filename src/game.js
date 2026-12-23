@@ -894,7 +894,7 @@ function renderPartnerPreviews(root=document){
    glow.addColorStop(0,el.color+'38');glow.addColorStop(1,'#07142600');
    ctx.fillStyle=glow;ctx.fillRect(0,0,cw,ch);
    const stage=Math.max(1,Math.min(5,Number(node.dataset.stage)||state.progress[id]?.stage||1));
-   const spriteScale=Math.min(1.35,Math.max(.38,Math.min(cw/150,ch/145)*1.12));
+   const spriteScale=Math.min(1.0,Math.max(.30,Math.min(cw/180,ch/195)*.92));
    drawCreature(id,stage,cw*.5,ch*.58,spriteScale,0);
   }finally{ctx=oldCtx;}
  }
@@ -967,7 +967,8 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
   ctx.shadowColor=co;ctx.shadowBlur=stage>=4?12:8;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(sprite.getContext){
-   const ratio=Math.min(152/sprite.width,150/sprite.height);
+   const maturity=.82+(Math.max(1,Math.min(5,stage))-1)*.045;
+   const ratio=Math.min(152/sprite.width,150/sprite.height)*maturity;
    const w=sprite.width*ratio,h=sprite.height*ratio;
    ctx.drawImage(sprite,-w/2,55-h,w,h);
   }else ctx.drawImage(sprite,-76,-86,152,172);
