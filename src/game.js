@@ -39,7 +39,7 @@ function freshState(){
  return {
   version:2,started:false,
   player:{nickname:'방랑자',level:1,xp:0,gems:120,coins:350,wins:0},
-  active:'ashcat',owned:[],progress:{},region:'verdant',position:{x:1780,y:1380},
+  active:'ashcat',owned:[],progress:{},
   items:{exp:2,skill:1,bond:1,firestone:0,waterstone:0,grassstone:0,lightningstone:0,earthstone:0},
   weapons:[],equipped:{},cards:DEFAULT_DECK.slice(),deck:DEFAULT_DECK.slice(),
   quests:{hunt:0,travel:0,collect:0,gather:0},claimed:[],totalBattles:0
@@ -57,7 +57,7 @@ function loadState(){
    const el=ELEMENTS[Math.max(0,Math.min(4,Number(old.type)||0))];
    const id=FIRST_BY_ELEMENT[el.id];
    base.started=true;base.active=id;base.owned=[id];
-   base.region=el.region;base.player.xp=Math.max(0,Number(old.xp)||0);
+   base.player.xp=Math.max(0,Number(old.xp)||0);
    base.player.wins=Math.max(0,Number(old.wins)||0);
    base.progress[id]={stage:Math.max(1,Math.min(5,Number(old.stage)||1)),level:1,xp:0,bond:0};
   }
@@ -69,14 +69,12 @@ function normalizeState(s){
  s.player=Object.assign(b.player,s.player||{});
  s.items=Object.assign(b.items,s.items||{});
  s.quests=Object.assign(b.quests,s.quests||{});
- s.position=Object.assign(b.position,s.position||{});
  s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned:[];
  s.weapons=Array.isArray(s.weapons)?s.weapons:[];
  s.cards=Array.isArray(s.cards)?s.cards:DEFAULT_DECK.slice();
  s.deck=Array.isArray(s.deck)?s.deck:DEFAULT_DECK.slice();
  s.claimed=Array.isArray(s.claimed)?s.claimed:[];
  if(!PARTNERS.some(p=>p.id===s.active))s.active=s.owned[0]||'ashcat';
- if(!REGIONS.some(r=>r.id===s.region))s.region='verdant';
  return s;
 }
 let state=loadState();
@@ -873,9 +871,6 @@ document.addEventListener('click',e=>{
  else if(a==='start-practice')startPractice();
  else if(a==='use-card')useCard(id);
  else if(a==='leave-practice')returnToLobby();
- else if(a==='wild-attack')wildAttack(false);
- else if(a==='wild-skill')wildAttack(true);
- else if(a==='wild-run')wildRun();
  else if(a==='close')closeModal();
  else if(a==='save-nickname'){
   const input=$('#nickname-input'),value=(input?.value||'').trim().slice(0,12);
