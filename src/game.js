@@ -391,7 +391,7 @@ function openEvolutionGuide(){
  const rows=p.forms.map((name,index)=>{
   const stage=index+1;
   const req=stage<5?getEvolutionRequirement(stage,p.element):null;
-  return '<div class="evolution-guide-row '+(stage===pr.stage?'current':'')+'"><div class="evolution-guide-stage">STAGE '+stage+'</div><b>'+name+'</b><small>'+(req?'레벨 '+req.requiredLevel+' · '+req.stoneCount+'개 성장석':'최종 진화')+'</small></div>';
+  return '<div class="evolution-guide-row '+(stage===pr.stage?'current':'')+'"><div class="evolution-guide-stage">STAGE '+stage+'</div><b>'+name+'</b><small>'+(req?'레벨 '+req.requiredLevel+' · '+req.stoneCount+'개 성장석 · 친밀도 '+req.bondCount:'최종 진화')+'</small></div>';
  }).join('');
  openModal('EVOLUTION SYSTEM','진화 안내','현재 대표 파트너 '+p.species+'의 다섯 단계 성장 경로입니다.',
  '<div class="evolution-guide-hero"><canvas class="partner-preview" data-partner="'+p.id+'" data-stage="'+pr.stage+'" width="220" height="140"></canvas><div><b>'+p.forms[pr.stage-1]+'</b><small>현재 '+pr.stage+' / 5단계 · Lv.'+pr.level+'</small></div></div><div class="evolution-guide-list">'+rows+'</div><div class="notice">진화는 레벨 조건과 해당 속성 성장석을 모두 충족해야 합니다. 조건 충족 후 파트너 메뉴의 진화 제단에서 진행할 수 있습니다.</div>');
@@ -624,11 +624,11 @@ function stepPractice(dt){
  p.time+=dt;p.energy=Math.min(p.maxEnergy,p.energy+dt*.9);
  const hero=p.hero,enemyHero=p.enemyHero;
  if(joy.active){
-  hero.x+=joy.x*hero.speed*dt*1.45;hero.y-=joy.y*hero.speed*dt*1.45;
+  hero.x+=joy.x*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);hero.y-=joy.y*hero.speed*dt*1.45*(p.boostTime>0?1.25:1);
  }else{
   let dx=0,dy=0;if(heldKeys.has('a')||heldKeys.has('arrowleft'))dx--;if(heldKeys.has('d')||heldKeys.has('arrowright'))dx++;
   if(heldKeys.has('w')||heldKeys.has('arrowup'))dy--;if(heldKeys.has('s')||heldKeys.has('arrowdown'))dy++;
-  const mag=Math.hypot(dx,dy)||1;hero.x+=(dx/mag)*hero.speed*dt;hero.y+=(dy/mag)*hero.speed*dt;
+  const mag=Math.hypot(dx,dy)||1;hero.x+=(dx/mag)*hero.speed*dt*(p.boostTime>0?1.25:1);hero.y+=(dy/mag)*hero.speed*dt*(p.boostTime>0?1.25:1);
  }
  const safe=clampToTerritory(hero,'ally');hero.x=safe.x;hero.y=safe.y;
  // Enemy partner tracks the player's horizontal position but remains in its own territory.
@@ -685,9 +685,7 @@ function stepPractice(dt){
     const dealt=applyHit(target,bolt.damage,bolt.element);
     if(bolt.side==='ally'&&bolt.kind!=='basic'&&dealt>0)addCombatEffect('hit',target.x,target.y,bolt.element,.1,.4);
    }else{
-    const coreDamage=Math.max(1,Math.round(bolt.damage*.2));
-    if(bolt.side==='ally')p.enemyHp=Math.max(0,p.enemyHp-coreDamage);else p.playerHp=Math.max(0,p.playerHp-coreDamage);
-    addCombatEffect('impact',bolt.targetX,bolt.targetY,bolt.element,.1,.35);
+    addCombatEffect('miss',bolt.targetX,bolt.targetY,bolt.element,.075,.25);
    }
    bolt.life=bolt.maxLife+1;
   }
@@ -758,7 +756,7 @@ function useCard(id,aim=null){
   p.allyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius+.04).forEach(unit=>unit.shield=(unit.shield||0)+card.power*.25);
   addCombatEffect('guard',target.x,target.y,card.element,radius,.85);message='속성 방벽 · 아군 보호';
  }else if(card.effect==='buff'){
-  p.boostTime=6;p.hero.speed*=1.08;
+  p.boostTime=6;
   addCombatEffect('buff',target.x,target.y,card.element,radius,1);message='아군 강화 · 6초 이동·공격 속도 상승';
  }
  p.cardReadyAt[id]=p.time+getCardCooldownSeconds(card);rotatePracticeHand(id);p.selectedCard=null;
