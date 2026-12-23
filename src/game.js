@@ -960,7 +960,7 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
  const p=getPartner(id),el=getElement(id),co=el.color,st=el.deep;
  ctx.save();ctx.translate(x,y+Math.sin(phase*(walking?9:3.2))*(walking?1.5:2));ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
  const sprite=PARTNER_ART[id+'-'+stage]||PARTNER_ART[id+'-1']||PARTNER_ART[id];
- if(sprite&&sprite.complete&&sprite.naturalWidth>0){
+ if(sprite&&(sprite.getContext||(sprite.complete&&sprite.naturalWidth>0))){
   if(walking)ctx.rotate(Math.sin(phase*1.5)*.035);
   ellipse(ctx,0,55,40,8,'#06111d55');
   ctx.shadowColor=co;ctx.shadowBlur=stage>=4?12:8;
