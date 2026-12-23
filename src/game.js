@@ -3,7 +3,7 @@ import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } fro
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
 import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
-import { WEAPON_POOL, getWeaponGachaPool } from './weapons.js';
+import { WEAPON_POOL, WEAPON_RARITY_WEIGHTS, getWeaponGachaPool } from './weapons.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -347,7 +347,7 @@ function pullGacha(kind,count){
  if(state.player.gems<cost){toast('보석이 부족합니다. 전투 승리와 중복 카드 보상으로 모을 수 있습니다.');return;}
  state.player.gems-=cost;
  const results=[];
- const rarities=['일반','고급','희귀','영웅','전설'],weights=[50,30,15,4,1];
+ const rarities=WEAPON_RARITY_WEIGHTS.map(item=>item.rarity),weights=WEAPON_RARITY_WEIGHTS.map(item=>item.weight);
  for(let i=0;i<count;i++){
   let roll=Math.random()*100,rarity='일반';
   for(let j=0;j<weights.length;j++){if(roll<weights[j]){rarity=rarities[j];break;}roll-=weights[j];}
@@ -688,8 +688,9 @@ function stepPractice(dt){
   if(heroDist<.12&&(!target||heroDist<target.distance))target={unit:heroTarget,distance:heroDist};
   if(target&&target.distance<.13){
    const baseDamage=unit.dps*dt*getElementMultiplier(unit.element,target.unit.element);
+   const armorFactor=100/(100+Math.max(0,Number(target.unit.defense)||0)*.42);
    const guarded=target.unit.guardUntil>p.time;
-   const reduced=guarded?baseDamage*.25:baseDamage;
+   const reduced=baseDamage*armorFactor*(guarded?.25:1);
    const absorbed=Math.min(target.unit.shield||0,reduced);
    target.unit.shield=Math.max(0,(target.unit.shield||0)-absorbed);
    target.unit.hp=Math.max(0,target.unit.hp-reduced+absorbed);
@@ -1242,7 +1243,10 @@ function drawBattleScene(w,h,time,p){
   if((unit.rootUntil||0)>p.time){ctx.save();ctx.globalAlpha=.8;ctx.strokeStyle=el.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,23,0,Math.PI*2);ctx.stroke();drawSpark(ctx,px,py-25,5,el.color);ctx.restore();}
   if(unit.attackFlash>0||unit.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,(unit.attackFlash||unit.hitFlash)*5);ctx.shadowColor=el.color;ctx.shadowBlur=18;drawSpark(ctx,px,py-8,8,el.color);ctx.restore();}
   ctx.save();ctx.translate(px,py);if(side==='enemy')ctx.scale(-1,1);
-  drawCreature(unit.partnerId,unit.stage||1,0,0,.38,unit.walkPhase||time,true);ctx.restore();
+  drawCreature(unit.partnerId,unit.stage||1,0,0,.38,unit.walkPhase||time,true);
+  const equipped=side==='ally'?WEAPON_POOL.find(item=>item.name===state.equipped?.[unit.partnerId]):null;
+  if(equipped){ctx.save();ctx.scale(side==='enemy'?-1:1,1);ctx.fillStyle='#061323dd';ctx.strokeStyle=el.color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(18,-24,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(equipped.icon,18,-24);ctx.restore();}
+  ctx.restore();
   const bw=43,bx=px-bw/2,by=py+28;roundedRect(ctx,bx,by,bw,4,3,'#06121ddd');roundedRect(ctx,bx,by,bw*Math.max(0,unit.hp/unit.maxHp),4,3,side==='ally'?'#9cf2d0':'#ff9d9d');
  };
  const drawHero=(fighter,side)=>{
