@@ -4,7 +4,7 @@ import { CARDS } from '../src/catalog.js';
 import {
  BASIC_ACTION_COOLDOWN,BASIC_GUARD_SECONDS,BASIC_ATTACK_DAMAGE,
  CARD_COOLDOWN_SECONDS,getCardCooldownSeconds,cardCooldownRemaining,isCooldownReady,
- isInsideTerritory,clampToTerritory,guardDamage
+ isInsideTerritory,clampToTerritory,guardDamage,reduceByArmor
 } from '../src/battle-rules.js';
 
 test('basic abilities use a seven-second cooldown, two-second guard and five damage',()=>{
@@ -53,4 +53,10 @@ test('all card deployment points stay inside the correct team half',()=>{
 test('two-second defense reduces incoming damage by 75 percent',()=>{
  assert.equal(guardDamage(100,true),25);
  assert.equal(guardDamage(100,false),100);
+});
+
+test('armor reduces skill damage while higher armor provides stronger mitigation',()=>{
+ assert.equal(reduceByArmor(100,0),100);
+ assert.equal(reduceByArmor(100,50),83);
+ assert.ok(reduceByArmor(100,100)<reduceByArmor(100,50));
 });
