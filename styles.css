@@ -639,3 +639,6 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
 #intro-screen .intro-heroes{display:none!important}
 #intro-screen .intro-runes{display:flex}
 @media(prefers-reduced-motion:reduce){#intro-screen *{animation:none!important;transition:none!important}}
+
+/* Ten-second scale for each independent skill cooldown. */
+.arena-card .card-cooldown{background:linear-gradient(to right,#7954bd var(--cooldown-fill,0%),#061321d9 var(--cooldown-fill,0%));}
