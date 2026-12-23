@@ -23,11 +23,11 @@
   <div class="intro-wordmark">ETERNIA</div>
   <div class="intro-subtitle">FIVE ELEMENTS · ONE ARENA</div>
   <div class="intro-heroes" aria-hidden="true">
-    <div class="intro-hero" style="--sx:-37vw;--sy:-13vh;--element-glow:#ff7046"><canvas class="partner-preview" data-partner="ashcat" data-stage="5" width="180" height="180"></canvas><span>FIRE</span></div>
-    <div class="intro-hero" style="--sx:37vw;--sy:-13vh;--element-glow:#62cfff"><canvas class="partner-preview" data-partner="droplet" data-stage="5" width="180" height="180"></canvas><span>WATER</span></div>
-    <div class="intro-hero" style="--sx:-37vw;--sy:14vh;--element-glow:#83df8b"><canvas class="partner-preview" data-partner="mossdeer" data-stage="5" width="180" height="180"></canvas><span>GRASS</span></div>
-    <div class="intro-hero" style="--sx:37vw;--sy:14vh;--element-glow:#c09aff"><canvas class="partner-preview" data-partner="thunderwolf" data-stage="5" width="180" height="180"></canvas><span>LIGHTNING</span></div>
-    <div class="intro-hero" style="--sx:0vw;--sy:-32vh;--element-glow:#e3b879"><canvas class="partner-preview" data-partner="rockboar" data-stage="5" width="180" height="180"></canvas><span>EARTH</span></div>
+    <div class="intro-hero" style="--element-glow:#ff7046"><canvas class="partner-preview" data-partner="ashcat" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-claw"></div><span class="intro-skill-name">홍염 발톱찍기 · FIRE</span></div>
+    <div class="intro-hero" style="--element-glow:#62cfff"><canvas class="partner-preview" data-partner="coralserpent" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-roar"></div><span class="intro-skill-name">심해의 포효 · WATER</span></div>
+    <div class="intro-hero" style="--element-glow:#83df8b"><canvas class="partner-preview" data-partner="mossdeer" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-nature"></div><span class="intro-skill-name">세계수의 가호 · GRASS</span></div>
+    <div class="intro-hero" style="--element-glow:#c09aff"><canvas class="partner-preview" data-partner="thunderwolf" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-lightning"></div><span class="intro-skill-name">천뢰의 포효 · LIGHTNING</span></div>
+    <div class="intro-hero" style="--element-glow:#e3b879"><canvas class="partner-preview" data-partner="rockboar" data-stage="5" width="220" height="220"></canvas><div class="intro-skill-fx fx-earth"></div><span class="intro-skill-name">대지 분쇄 · EARTH</span></div>
   </div>
   <div class="intro-flash"></div>
   <div class="intro-loader">
@@ -36,7 +36,6 @@
     <button id="intro-start" class="intro-start" disabled>START</button>
   </div>
 </div>
-
 <div id="title-screen">
   <div class="lobby-shell">
     <header class="lobby-header">
@@ -50,8 +49,9 @@
       </div>
     </header>
     <nav class="lobby-quick-menu" aria-label="로비 메뉴">
-      <button data-action="partner">파트너</button>
-      <button data-action="codex">도감</button>
+      <button data-action="codex">캐릭터 도감</button>
+      <button data-action="element-guide">상성 안내</button>
+      <button data-action="evolution-guide">진화 안내</button>
       <button data-action="deck">카드 덱</button>
       <button data-action="summon">소환</button>
       <button data-action="settings">설정</button>
