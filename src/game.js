@@ -1428,6 +1428,5 @@ function initializeIntro(){
   },520);
  });
 }
-preloadPartnerArt();
 preloadReferenceSheet();
 initializeIntro();
