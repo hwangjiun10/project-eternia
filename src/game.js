@@ -1,5 +1,6 @@
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
+import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -16,6 +17,7 @@ let joy={x:0,y:0,active:false};
 if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.body.classList.add('touch-device');
 
 const STARTERS = ['ashcat','droplet','mossdeer','thunderwolf','rockboar'];
+const PARTNER_ART = Object.create(null);
 const ICONS = {
  ashcat:'🐈',emberbird:'🐦',magma:'🌋',droplet:'🦭',coralserpent:'🐉',mistjelly:'🪼',
  mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',thunderwolf:'🐺',thunderbird:'🦅',
@@ -72,8 +74,8 @@ function normalizeState(s){
  s.quests=Object.assign(b.quests,s.quests||{});
  s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned:[];
  s.weapons=Array.isArray(s.weapons)?s.weapons:[];
- s.cards=Array.isArray(s.cards)?s.cards:DEFAULT_DECK.slice();
- s.deck=Array.isArray(s.deck)?s.deck:DEFAULT_DECK.slice();
+ s.cards=Array.isArray(s.cards)?s.cards.filter(id=>CARDS.some(card=>card.id===id)):DEFAULT_DECK.slice();
+ s.deck=normalizeBattleDeck(s.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
  s.claimed=Array.isArray(s.claimed)?s.claimed:[];
  if(!PARTNERS.some(p=>p.id===s.active))s.active=s.owned[0]||'ashcat';
  return s;
@@ -146,12 +148,25 @@ function setupTitle(){
  requestAnimationFrame(()=>{renderPartnerPreviews(grid);renderPartnerPreviews($('#lobby-main-partner').parentElement);});
 }
 function enterWorld(mode='cpu'){
+ state.deck=normalizeBattleDeck(state.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
+ if(state.deck.length!==8){
+  toast('전투 덱을 복구하지 못했습니다. 카드 덱을 다시 확인해 주세요.');
+  return;
+ }
+ save();
  $('#title-screen').classList.add('hidden');
  modalRoot.classList.add('hidden');
  document.body.classList.remove('lobby-open');
  $('#ui').classList.remove('lobby-mode');
  $('#ui').classList.add('in-battle');
- save();updateHud();startPractice(mode);
+ updateHud();
+ const started=startPractice(mode);
+ if(!started){
+  $('#title-screen').classList.remove('hidden');
+  document.body.classList.add('lobby-open');
+  $('#battle-screen').classList.add('hidden');
+  $('#ui').classList.remove('in-battle');
+ }
 }
 function chooseStarter(id){
  const allowed=state.started?state.owned:STARTERS;
@@ -392,7 +407,7 @@ function beginTimedMatch(){
 function runMatchCountdown(){
  const overlay=$('#match-countdown'),number=$('#countdown-number');
  if(!overlay||!number){beginTimedMatch();return;}
- const sequence=['3','2','1','START'];
+ const sequence=MATCH_COUNTDOWN;
  overlay.classList.remove('hidden','start-word','pulse');
  const display=(value)=>{
   if(!practice||!practice.countdown)return;
@@ -403,26 +418,33 @@ function runMatchCountdown(){
   overlay.classList.add('pulse');
  };
  sequence.forEach((value,index)=>{
-  matchCountdownTimers.push(setTimeout(()=>display(value),index*800));
+  matchCountdownTimers.push(setTimeout(()=>display(value),index*850));
  });
  matchCountdownTimers.push(setTimeout(()=>{
   matchCountdownTimers=[];
   beginTimedMatch();
- },3200));
+ },3400));
 }
 function startPractice(mode='cpu'){
- if(practice&&(practice.active||practice.countdown))return;
- if(state.deck.length!==8){toast('전략 전투는 정확히 8장의 카드 덱이 필요합니다.');return;}
+ if(practice&&(practice.active||practice.countdown))return false;
+ state.deck=normalizeBattleDeck(state.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
+ if(state.deck.length!==8){toast('전투에는 8장의 카드가 필요합니다.');return false;}
+ if(!state.started||!state.owned.length){
+  state.started=true;state.owned=[state.active];
+  if(!state.progress[state.active])state.progress[state.active]={stage:1,level:1,xp:0,bond:0,defeats:0};
+ }
+ save();
  const enemyElement=ADVANTAGE[getPartner().element]||'grass';
  const enemyPartner=PARTNERS.find(partner=>partner.element===enemyElement)||PARTNERS[0];
  practice={
   active:false,countdown:true,mode,playerHp:1000,enemyHp:1000,energy:5,maxEnergy:10,time:0,duration:180,lastEnemy:0,
   shield:0,slowTime:0,boostTime:0,allyUnits:[],enemyUnits:[],enemyElement,
   enemyPartnerId:enemyPartner.id,ended:false,selectedLane:0,deployOffset:.04,
-  deck:state.deck.slice(),hand:state.deck.slice(0,4),deckCursor:4
+  deck:state.deck.slice(0,8),hand:state.deck.slice(0,4),deckCursor:4
  };
  renderPractice();
  runMatchCountdown();
+ return true;
 }
 function renderBattleHand(){
  if(!practice)return;
@@ -448,7 +470,7 @@ function updatePracticeHud(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
  const bar=(id,value,max)=>{const node=$(id);if(node)node.style.width=Math.max(0,value/max*100)+'%';};
  set('#p-hp',Math.ceil(p.playerHp));set('#e-hp',Math.ceil(p.enemyHp));
- const remaining=Math.max(0,180-p.time),minutes=Math.floor(remaining/60),seconds=Math.floor(remaining%60);
+ const remaining=remainingMatchSeconds(p.time),minutes=Math.floor(remaining/60),seconds=remaining%60;
  set('#battle-time',String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'));
  set('#energy-label',p.energy.toFixed(1));
  bar('#p-bar',p.playerHp,1000);bar('#e-bar',p.enemyHp,1000);bar('#energy-bar',p.energy,10);
@@ -565,7 +587,7 @@ function returnToLobby(){
 function leavePractice(){returnToLobby();}
 let lastFrame=0,worldTime=0;
 function resize(){
- const d=Math.min(window.devicePixelRatio||1,3),w=window.innerWidth,h=window.innerHeight;
+ const d=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.setTransform(d,0,0,d,0,0);
 }
@@ -651,6 +673,28 @@ function renderPartnerPreviews(root=document){
 function drawCreature(id,stage,x,y,scale,phase,walking=false){
  const p=getPartner(id),el=getElement(id),co=el.color,st=el.deep;
  ctx.save();ctx.translate(x,y+Math.sin(phase*(walking?9:3.2))*(walking?1.5:2));ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
+ const sprite=PARTNER_ART[id];
+ if(sprite&&sprite.complete&&sprite.naturalWidth>0){
+  if(walking)ctx.rotate(Math.sin(phase*1.5)*.035);
+  ellipse(ctx,0,47,37,8,'#06111d66');
+  ctx.shadowColor=co;ctx.shadowBlur=12+stage*3;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(sprite,-64,-65,128,128);
+  ctx.shadowBlur=0;
+  if(stage>=2)drawPartnerOrnaments(id,stage,el,phase);
+  if(stage>=3){
+   ctx.save();ctx.globalAlpha=.3+Math.sin(phase*2)*.08;ctx.strokeStyle=co;ctx.lineWidth=2;
+   ctx.beginPath();ctx.ellipse(0,1,47+stage,52+stage,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if(walking){
+   const stride=Math.sin(phase*1.5)*4;
+   ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=el.color;ctx.lineWidth=2.2;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(-19+stride,43);ctx.lineTo(-23+stride,48);ctx.moveTo(19-stride,43);ctx.lineTo(23-stride,48);ctx.stroke();ctx.restore();
+  }
+  if(stage>=5)for(let i=0;i<7;i++)drawSpark(ctx,Math.cos(i/7*Math.PI*2)*48,Math.sin(i/7*Math.PI*2)*38-5,3.5,el.color);
+  ctx.restore();return;
+ }
+
  ellipse(ctx,0,25,38,9,'#06111d55');
  ctx.globalAlpha=.32;ctx.strokeStyle=co;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,3,40+stage*3,35+stage*3,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
  const eye=(x1,y1)=>{ellipse(ctx,x1,y1,3.6,4.8,'#172034');ellipse(ctx,x1-1,y1-1.5,1.1,1.3,'#fff');};
@@ -1001,6 +1045,16 @@ document.addEventListener('click',e=>{
 if(state.started&&state.owned.length){updateHud();}
 
 
+function preloadPartnerArt(){
+ PARTNERS.forEach(partner=>{
+  const image=new Image();
+  image.decoding='async';
+  image.onload=()=>renderPartnerPreviews(document);
+  image.onerror=()=>console.warn('Partner illustration could not be loaded:',partner.id);
+  image.src=new URL('../assets/partners/'+partner.id+'.svg',import.meta.url).href;
+  PARTNER_ART[partner.id]=image;
+ });
+}
 function initializeIntro(){
  const screen=$('#intro-screen'),button=$('#intro-start'),fill=$('#intro-progress-fill'),percent=$('#intro-percent');
  if(!screen||!button)return;
@@ -1030,4 +1084,5 @@ function initializeIntro(){
   },520);
  });
 }
+preloadPartnerArt();
 initializeIntro();
