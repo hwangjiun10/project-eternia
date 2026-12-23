@@ -27,7 +27,7 @@ const touchKnob = $('#touch-knob');
 let joy={x:0,y:0,active:false};
 if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.body.classList.add('touch-device');
 
-const STARTERS = ['ashcat','droplet','mossdeer','thunderwolf','rockboar'];
+const STARTERS = ['ashcat','droplet','mossdeer','rockboar'];
 const PARTNER_ART = Object.create(null);
 const ICONS = {
  ashcat:'🐈',emberbird:'🐦',magma:'🌋',droplet:'🦭',coralserpent:'🐉',mistjelly:'🪼',
@@ -41,8 +41,6 @@ const WEAPON_POOL = [
  {id:'coral_spear',name:'산호창',type:'물',effect:'관통 피해 +8',icon:'🔱',rarity:'영웅'},
  {id:'vinebow',name:'덩굴 활',type:'풀',effect:'속박 지속 +1초',icon:'🏹',rarity:'고급'},
  {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'지원 효과 +8%',icon:'❧',rarity:'희귀'},
- {id:'stormblade',name:'뇌전검',type:'번개',effect:'연속 공격 +8',icon:'⚡',rarity:'전설'},
- {id:'stormbow',name:'폭풍 석궁',type:'번개',effect:'연쇄 피해 +10',icon:'➶',rarity:'영웅'},
  {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어력 +12',icon:'⬡',rarity:'희귀'},
  {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'장벽 내구도 +12',icon:'🪓',rarity:'일반'}
 ];
@@ -71,7 +69,7 @@ function loadState(){
  try{
   const old=JSON.parse(localStorage.getItem('eternia-save')||'null');
   if(old){
-   const el=ELEMENTS[Math.max(0,Math.min(4,Number(old.type)||0))];
+   const el=ELEMENTS[Math.max(0,Math.min(3,Number(old.type)||0))];
    const id=FIRST_BY_ELEMENT[el.id];
    base.started=true;base.active=id;base.owned=[id];
    base.player.xp=Math.max(0,Number(old.xp)||0);
@@ -88,12 +86,15 @@ function normalizeState(s){
  s.settings.volume=Math.max(0,Math.min(100,Number(s.settings.volume)||0));
  s.items=Object.assign(b.items,s.items||{});
  s.quests=Object.assign(b.quests,s.quests||{});
- s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned:[];
+ s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned.filter(id=>PARTNERS.some(p=>p.id===id)):[];
  s.weapons=Array.isArray(s.weapons)?s.weapons:[];
  s.cards=Array.isArray(s.cards)?s.cards.filter(id=>CARDS.some(card=>card.id===id)):DEFAULT_DECK.slice();
  s.deck=normalizeBattleDeck(s.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
  s.claimed=Array.isArray(s.claimed)?s.claimed:[];
  if(!PARTNERS.some(p=>p.id===s.active))s.active=s.owned[0]||'ashcat';
+ if(s.started&&!s.owned.length){s.owned=[s.active];}
+ delete s.items.lightningstone;
+ s.weapons=s.weapons.filter(w=>!['stormblade','stormbow'].includes(typeof w==='string'?w:w?.id));
  return s;
 }
 let state=loadState();
@@ -386,7 +387,7 @@ function openElementGuide(){
   return '<div class="element-guide-row"><span class="element-guide-icon" style="--el:'+element.color+'">'+element.icon+'</span><div><b>'+element.name+' 속성</b><small>우위: '+(ELEMENTS.find(item=>item.id===counter)?.name||'-')+' 속성 · '+(weak?.name||'-')+' 속성에 불리</small></div><strong>1.35×</strong></div>';
  }).join('');
  openModal('ELEMENT MATCHUP','속성 상성 안내','속성 우위는 피해량 1.35배, 불리한 상성은 0.75배로 적용됩니다.',
- '<div class="element-guide-list">'+rows+'</div><div class="element-cycle-note">불 → 풀 → 땅 → 번개 → 물 → 불</div><div class="notice">같은 속성끼리는 기본 피해량 1.0배입니다. 카드와 파트너의 속성을 확인한 뒤 상대 진영에 배치하세요.</div>');
+ '<div class="element-guide-list">'+rows+'</div><div class="element-cycle-note">불 → 풀 → 물 → 땅 → 불</div><div class="notice">같은 속성끼리는 기본 피해량 1.0배입니다. 카드와 파트너의 속성을 확인한 뒤 상대 진영에 배치하세요.</div>');
 }
 function openEvolutionGuide(){
  const p=getPartner(),pr=getProgress();
