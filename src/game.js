@@ -3,6 +3,7 @@ import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } fro
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
 import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
+import { WEAPON_POOL, getWeaponGachaPool } from './weapons.js';
 
 const $ = (q) => document.querySelector(q);
 const canvas = $('#world');
@@ -35,24 +36,7 @@ const ICONS = {
  ashcat:'🐈',emberbird:'🐦',magma:'🌋',droplet:'🦭',coralserpent:'🐉',mistjelly:'🪼',
  mossdeer:'🦌',flowerowl:'🦉',mushroom:'🍄',rockboar:'🐗',claygolem:'🗿',crystalfox:'🦊'
 };
-const WEAPON_POOL = [
- {id:'emberblade',name:'홍염의 검',type:'불',effect:'공격 +8 · 속도 +3',icon:'⚔',rarity:'희귀',bonus:{공격:8,속도:3}},
- {id:'lavahammer',name:'용암 망치',type:'불·땅',effect:'공격 +14 · 체력 +5',icon:'🔨',rarity:'영웅',bonus:{공격:14,체력:5}},
- {id:'tidewand',name:'해류 지팡이',type:'물',effect:'체력 +10 · 스킬 위력 +5%',icon:'杖',rarity:'고급',bonus:{체력:10,skillPower:.05}},
- {id:'coral_spear',name:'산호창',type:'물',effect:'공격 +10 · 속도 +6',icon:'🔱',rarity:'영웅',bonus:{공격:10,속도:6}},
- {id:'vinebow',name:'덩굴 활',type:'풀',effect:'공격 +4 · 속도 +8',icon:'🏹',rarity:'고급',bonus:{공격:4,속도:8}},
- {id:'nature_staff',name:'자연의 지팡이',type:'풀',effect:'체력 +8 · 스킬 위력 +8%',icon:'❧',rarity:'희귀',bonus:{체력:8,skillPower:.08}},
- {id:'crystalshield',name:'수정 방패',type:'땅',effect:'방어 +10 · 체력 +14',icon:'⬡',rarity:'희귀',bonus:{방어:10,체력:14}},
- {id:'earthaxe',name:'대지의 도끼',type:'땅',effect:'공격 +8 · 방어 +4',icon:'🪓',rarity:'일반',bonus:{공격:8,방어:4}},
- {id:'cinder_dagger',name:'불씨 단검',type:'불',effect:'공격 +5 · 속도 +5',icon:'🗡',rarity:'일반',bonus:{공격:5,속도:5}},
- {id:'shell_buckler',name:'조개 버클러',type:'물',effect:'방어 +6 · 체력 +8',icon:'🛡',rarity:'일반',bonus:{방어:6,체력:8}},
- {id:'moss_charm',name:'이끼 부적',type:'풀',effect:'체력 +5 · 스킬 위력 +3%',icon:'🍀',rarity:'일반',bonus:{체력:5,skillPower:.03}},
- {id:'pebble_sling',name:'자갈 투석구',type:'땅',effect:'공격 +4 · 속도 +5',icon:'🪨',rarity:'일반',bonus:{공격:4,속도:5}},
- {id:'volcanic_core',name:'화산 심장',type:'불',effect:'공격 +16 · 체력 +12 · 스킬 위력 +10%',icon:'🔥',rarity:'전설',bonus:{공격:16,체력:12,skillPower:.10}},
- {id:'abyss_trident',name:'심해 삼지창',type:'물',effect:'공격 +12 · 방어 +8 · 스킬 위력 +10%',icon:'🔱',rarity:'전설',bonus:{공격:12,방어:8,skillPower:.10}},
- {id:'worldtree_bow',name:'세계수의 활',type:'풀',effect:'공격 +8 · 속도 +8 · 스킬 위력 +10%',icon:'🌿',rarity:'전설',bonus:{공격:8,속도:8,skillPower:.10}},
- {id:'titan_core',name:'거신의 심장',type:'땅',effect:'방어 +12 · 체력 +24 · 스킬 위력 +6%',icon:'💎',rarity:'전설',bonus:{방어:12,체력:24,skillPower:.06}}
-];
+
 const FIRST_BY_ELEMENT = Object.fromEntries(ELEMENTS.map((el,i)=>[el.id,STARTERS[i]]));
 const DEFAULT_DECK = ['summon','flare','tide','vine','storm','wall','shield','dash'];
 const ADMIN_ACCESS_CODE='0126';
@@ -371,7 +355,7 @@ function pullGacha(kind,count){
    const pool=pools[rarity],item=pool[Math.floor(Math.random()*pool.length)];
    state.items[item]=(state.items[item]||0)+1;results.push((ITEMS.find(x=>x.id===item)?.name||item)+' ['+rarity+']');
   }else if(kind==='equipment'){
-   const pool=WEAPON_POOL.filter(x=>x.rarity===rarity),safePool=pool.length?pool:WEAPON_POOL,w=safePool[Math.floor(Math.random()*safePool.length)];
+   const pool=getWeaponGachaPool(rarity),w=pool[Math.floor(Math.random()*pool.length)];
    if(!state.weapons.includes(w.id){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
    else{state.player.coins+=80;results.push('중복 '+w.name+' → 코인 +80');}
   }else{
