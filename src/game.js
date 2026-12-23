@@ -163,11 +163,6 @@ function setupTitle(){
  requestAnimationFrame(()=>{renderPartnerPreviews(grid);renderPartnerPreviews($('#lobby-main-partner').parentElement);});
 }
 function enterWorld(mode='cpu'){
- state.deck=normalizeBattleDeck(state.deck,CARDS.map(card=>card.id),DEFAULT_DECK);
- if(state.deck.length!==8){
-  toast('전투 덱을 복구하지 못했습니다. 카드 덱을 다시 확인해 주세요.');
-  return;
- }
  save();
  $('#title-screen').classList.add('hidden');
  modalRoot.classList.add('hidden');
@@ -1258,7 +1253,8 @@ document.addEventListener('click',e=>{
  else if(a==='admin-login'){const input=$('#admin-password');if(input?.value===ADMIN_ACCESS_CODE){adminUnlocked=true;openAdminRoom();playSfx('tap');}else{if(input)input.value='';toast('관리자 비밀번호가 올바르지 않습니다.');}}
  else if(a==='admin-test')startAdminTrial(id,Number(btn.dataset.stage)||1);
  else if(a==='battle')openBattle();
- else if(a==='start-practice')startPractice();
+ else if(a==='start-practice'){const previous=practice;startPractice(previous?.mode||'cpu',previous?.adminOverride||null);}
+ else if(a==='duel-move')useDuelMove(id);
  else if(a==='use-card'){if(Date.now()<suppressCardClickUntil)return;selectBattleCard(id);}
  else if(a==='basic-attack')basicAction('attack');
  else if(a==='basic-guard')basicAction('guard');
