@@ -1,5 +1,6 @@
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 
 const $ = (q) => document.querySelector(q);
@@ -46,11 +47,14 @@ const WEAPON_POOL = [
 ];
 const FIRST_BY_ELEMENT = Object.fromEntries(ELEMENTS.map((el,i)=>[el.id,STARTERS[i]]));
 const DEFAULT_DECK = ['summon','flare','tide','vine','storm','wall','shield','dash'];
+const ADMIN_ACCESS_CODE='0126';
+const ELEMENT_COLORS=Object.fromEntries(ELEMENTS.map(element=>[element.id,element.color]));
 
 function freshState(){
  return {
   version:2,started:false,
   player:{nickname:'방랑자',level:1,xp:0,gems:120,coins:350,wins:0},
+  settings:{volume:70},
   active:'ashcat',owned:[],progress:{},
   items:{exp:2,skill:1,bond:1,firestone:0,waterstone:0,grassstone:0,lightningstone:0,earthstone:0},
   weapons:[],equipped:{},cards:DEFAULT_DECK.slice(),deck:DEFAULT_DECK.slice(),
@@ -79,6 +83,8 @@ function loadState(){
 function normalizeState(s){
  const b=freshState();
  s.player=Object.assign(b.player,s.player||{});
+ s.settings=Object.assign(b.settings,s.settings||{});
+ s.settings.volume=Math.max(0,Math.min(100,Number(s.settings.volume)||0));
  s.items=Object.assign(b.items,s.items||{});
  s.quests=Object.assign(b.quests,s.quests||{});
  s.progress=s.progress||{};s.owned=Array.isArray(s.owned)?s.owned:[];
@@ -258,24 +264,31 @@ function openEvolution(){
   return;
  }
  const requirement=getEvolutionRequirement(pr.stage,p.element);
- const levelReq=requirement.requiredLevel,stoneReq=requirement.stoneCount;
- const stone=requirement.stoneKey,have=state.items[stone]||0,ok=pr.level>=levelReq&&have>=stoneReq;
+ const levelReq=requirement.requiredLevel,stoneReq=requirement.stoneCount,bondReq=requirement.bondCount;
+ const stone=requirement.stoneKey,have=state.items[stone]||0,ok=pr.level>=levelReq&&have>=stoneReq&&pr.bond>=bondReq;
  const stepCards=p.forms.map((n,i)=>'<div class="evo-step '+(i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+n+'</div><div class="muted">'+(i+1<=pr.stage?'확인':'잠김')+'</div><canvas class="partner-preview evo-preview" data-partner="'+id+'" data-stage="'+(i+1)+'" width="110" height="74"></canvas></div>').join('');
  openModal('EVOLUTION ALTAR','진화의 제단',p.species+' · '+p.forms[pr.stage-1]+'에서 '+p.forms[requirement.nextStage-1]+'로 성장합니다.',
- '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[requirement.nextStage-1]+'</h3><div class="notice">'+p.looks[requirement.nextStage-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>아레나 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 실행</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하며 외형·기본 능력치가 상승합니다.':'요구 레벨과 속성 성장석을 모아야 합니다. 성장석은 전투 보상과 재료 소환에서 얻을 수 있습니다.')+'</p></div></div>');
+ '<div class="evo-row">'+stepCards+'</div><div class="detail-layout" style="margin-top:20px"><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+pr.stage+'" width="400" height="280"></canvas></div><div><h3 style="color:#f5dfb6;margin:0 0 10px">'+p.forms[pr.stage-1]+' → '+p.forms[requirement.nextStage-1]+'</h3><div class="notice">'+p.looks[requirement.nextStage-1]+'</div><div class="list-row"><span>파트너 레벨</span><strong>'+pr.level+' / '+levelReq+' '+(pr.level>=levelReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>'+ITEMS.find(x=>x.id===stone)?.name+'</span><strong>'+have+' / '+stoneReq+' '+(have>=stoneReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>친밀도</span><strong>'+pr.bond+' / '+bondReq+' '+(pr.bond>=bondReq?'✓':'· 부족')+'</strong></div><div class="list-row"><span>아레나 전투 경험</span><strong>'+pr.defeats+'회</strong></div><button class="btn" data-action="evolve-now" '+(ok?'':'disabled')+' style="margin-top:15px">진화 연출 시작</button><p class="muted" style="margin-top:8px">'+(ok?'진화 시 성장석을 소모하고 고유 진화 연출과 외형 강화가 진행됩니다.':'레벨·성장석·친밀도를 모두 충족해야 합니다. 친밀도 열매를 사용하고 아레나에서 경험치를 쌓으세요.')+'</p></div></div>');
+}
+function playEvolutionCinematic(partnerId,stage){
+ const overlay=$('#evolution-cinematic'),image=$('#evolution-cinematic-image'),name=$('#evolution-cinematic-name'),stageLabel=$('#evolution-cinematic-stage');
+ const partner=getPartner(partnerId),element=ELEMENTS.find(item=>item.id===partner.element)||ELEMENTS[0];
+ if(!overlay||!image){openEvolution();return;}
+ image.src='./assets/partners/'+partnerId+'.svg';image.style.setProperty('--evolution-color',element.color);
+ name.textContent=partner.forms[stage-1];stageLabel.textContent='STAGE '+stage+' · AWAKENING';
+ overlay.classList.remove('hidden','evolution-burst');void overlay.offsetWidth;overlay.classList.add('evolution-burst');
+ playSfx('evolve');
+ setTimeout(()=>{overlay.classList.add('hidden');overlay.classList.remove('evolution-burst');openEvolution();},2350);
 }
 function evolveNow(){
  const p=getPartner(),pr=getProgress(),result=evolvePartner(pr,state.items,p.element);
  if(!result.ok){
-  toast(result.reason==='max-stage'?'이미 최종 진화 형태입니다.':'진화 조건이 아직 충족되지 않았습니다.');
+  toast(result.reason==='max-stage'?'이미 최종 진화 형태입니다.':result.reason==='bond'?'파트너 친밀도가 부족합니다.':'진화 조건이 아직 충족되지 않았습니다.');
   return;
  }
- state.progress[state.active]=result.progress;
- state.items=result.items;
- state.player.gems+=10;
+ state.progress[state.active]=result.progress;state.items=result.items;state.player.gems+=10;
  save();updateHud();
- toast('진화 성공! '+p.forms[result.progress.stage-1]+'로 성장했습니다.');
- openEvolution();
+ playEvolutionCinematic(state.active,result.progress.stage);
 }
 
 function openItems(){
@@ -383,10 +396,68 @@ function openEvolutionGuide(){
  openModal('EVOLUTION SYSTEM','진화 안내','현재 대표 파트너 '+p.species+'의 다섯 단계 성장 경로입니다.',
  '<div class="evolution-guide-hero"><canvas class="partner-preview" data-partner="'+p.id+'" data-stage="'+pr.stage+'" width="220" height="140"></canvas><div><b>'+p.forms[pr.stage-1]+'</b><small>현재 '+pr.stage+' / 5단계 · Lv.'+pr.level+'</small></div></div><div class="evolution-guide-list">'+rows+'</div><div class="notice">진화는 레벨 조건과 해당 속성 성장석을 모두 충족해야 합니다. 조건 충족 후 파트너 메뉴의 진화 제단에서 진행할 수 있습니다.</div>');
 }
-function openSettings(){
- openModal('SYSTEM SETTINGS','설정','전투 중심 프로토타입의 화면 방향·저장 방식·조작 방법입니다.',
- '<div class="list-row"><span>화면 방향</span><strong>가로형 레이아웃</strong></div><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저 로컬 저장</strong></div><div class="list-row"><span>PC 조작</span><strong>1~4 카드 사용 · W/S 공격로 선택</strong></div><div class="list-row"><span>모바일 조작</span><strong>가상 조이스틱으로 공격로·배치 위치 선택</strong></div><div class="list-row"><span>그래픽</span><strong>2D 캐릭터 그림 · 두 공격로 실시간 아레나</strong></div><div class="notice">브라우저가 허용하지 않으면 화면 방향을 강제로 고정할 수 없습니다. 세로 화면에서는 기기를 가로로 돌려 주세요.</div>');
+let masterAudioContext=null;
+function playSfx(kind='tap'){
+ const volume=Math.max(0,Math.min(1,(state.settings?.volume??70)/100));
+ if(!volume)return;
+ try{
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtor)return;
+  masterAudioContext=masterAudioContext||new AudioCtor();
+  if(masterAudioContext.state==='suspended')masterAudioContext.resume();
+  const ctxAudio=masterAudioContext,osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();
+  const presets={tap:[420,520,.07,'sine'],attack:[190,95,.13,'triangle'],guard:[260,520,.2,'sine'],fire:[310,95,.22,'sawtooth'],water:[520,240,.28,'sine'],grass:[360,640,.24,'triangle'],lightning:[760,150,.16,'sawtooth'],earth:[130,70,.3,'triangle'],evolve:[170,920,.85,'sawtooth']};
+  const [start,end,duration,wave]=presets[kind]||presets.tap;
+  const now=ctxAudio.currentTime;
+  osc.type=wave;osc.frequency.setValueAtTime(start,now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,end),now+duration);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*.1),now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(now);osc.stop(now+duration+.02);
+ }catch(error){console.warn('Audio unavailable',error);}
 }
+function setMasterVolume(value){
+ state.settings.volume=Math.max(0,Math.min(100,Number(value)||0));save();
+ const label=$('#volume-value');if(label)label.textContent=state.settings.volume+'%';
+}
+const ETERNIA_SESSION_ID=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():'session-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const localSessions=new Map();
+let adminUnlocked=false;
+let presenceChannel=null;
+try{if('BroadcastChannel' in window){presenceChannel=new BroadcastChannel('eternia-local-presence-v1');presenceChannel.onmessage=event=>{const data=event.data;if(!data||!data.id||data.id===ETERNIA_SESSION_ID)return;if(data.type==='bye')localSessions.delete(data.id);else{localSessions.set(data.id,{...data,seen:Date.now()});if(data.type==='hello')sendLocalPresence();if(adminUnlocked&&$('#modal-title')?.textContent==='관리자 실험실')refreshAdminPresence();}};}}catch(error){console.warn('Local session channel unavailable',error);}
+function getLocalSession(){
+ return{id:ETERNIA_SESSION_ID,nickname:state.player.nickname||'방랑자',mode:practice?.active?'전투':'로비',type:practice?.mode||'lobby'};
+}
+function sendLocalPresence(){
+ const data=getLocalSession();data.type='heartbeat';data.seen=Date.now();localSessions.set(ETERNIA_SESSION_ID,data);
+ try{presenceChannel?.postMessage(data);}catch(error){}
+}
+function refreshAdminPresence(){
+ const root=$('#admin-session-list');if(!root)return;
+ const now=Date.now();for(const [id,session] of localSessions)if(id!==ETERNIA_SESSION_ID&&now-(session.seen||0)>8500)localSessions.delete(id);
+ const sessions=[...localSessions.values()].sort((a,b)=>a.id===ETERNIA_SESSION_ID?-1:b.id===ETERNIA_SESSION_ID?1:0);
+ root.innerHTML=sessions.map(session=>'<div class="admin-session-row"><span class="admin-session-dot"></span><b>'+safeText(session.nickname||'방랑자')+'</b><small>'+(session.id===ETERNIA_SESSION_ID?'이 탭':'같은 브라우저의 다른 탭')+' · '+safeText(session.mode||'로비')+'</small></div>').join('')||'<div class="notice">현재 확인된 탭이 없습니다.</div>';
+}
+sendLocalPresence();
+setInterval(sendLocalPresence,3000);
+window.addEventListener('pagehide',()=>{try{presenceChannel?.postMessage({type:'bye',id:ETERNIA_SESSION_ID});}catch(error){}});
+function adminPartnerFormsHtml(){
+ return PARTNERS.map(partner=>{
+  const element=ELEMENTS.find(item=>item.id===partner.element)||ELEMENTS[0];
+  return partner.forms.map((form,index)=>'<article class="admin-form-card" style="--admin-element:'+element.color+'"><div class="admin-form-art"><img src="./assets/partners/'+partner.id+'.svg" alt="" loading="lazy"><span>STAGE '+(index+1)+'</span></div><b>'+safeText(form)+'</b><small>'+element.name+' · '+safeText(partner.species)+'</small><button class="admin-test-btn" data-action="admin-test" data-id="'+partner.id+'" data-stage="'+(index+1)+'">이 형태로 시험 전투</button></article>').join('');
+ }).join('');
+}
+function openAdminRoom(){
+ if(!adminUnlocked){openSettings();toast('관리자 비밀번호를 입력해 주세요.');return;}
+ sendLocalPresence();
+ openModal('ADMIN LAB · LOCAL TEST MODE','관리자 실험실','75개 진화 형태를 저장 데이터에 영향을 주지 않고 시험할 수 있습니다.',
+ '<div class="admin-warning">관리자 전용 테스트 화면 · 시험 전투의 보상과 진화 상태는 저장되지 않습니다.</div><div class="admin-section-head"><b>접속 현황</b><small>같은 브라우저에서 열린 ETERNIA 탭만 확인합니다.</small></div><div id="admin-session-list" class="admin-session-list"></div><div class="admin-section-head"><b>전체 진화 캐릭터 · 75종</b><small>원하는 단계의 캐릭터를 눌러 해당 외형과 전투 모션을 시험하세요.</small></div><div class="admin-form-grid">'+adminPartnerFormsHtml()+'</div><div class="notice">실제 전 세계 플레이어의 접속 현황은 온라인 서버가 연결된 뒤에만 볼 수 있습니다. 이 관리자실은 브라우저 내부 테스트 세션을 표시합니다.</div>');
+ refreshAdminPresence();
+}
+function openSettings(){
+ const volume=state.settings?.volume??70;
+ openModal('SYSTEM SETTINGS','설정','간단한 게임 설정과 관리자 테스트실 접속을 관리합니다.',
+ '<div class="settings-row"><label for="master-volume">효과음 크기</label><b id="volume-value">'+volume+'%</b></div><input class="volume-slider" type="range" id="master-volume" min="0" max="100" value="'+volume+'"><div class="list-row"><span>저장 방식</span><strong>이 기기 브라우저</strong></div><div class="list-row"><span>전투 조작</span><strong>조이스틱 이동 · 카드 드래그</strong></div><div class="settings-spacer"></div><div class="admin-gate"><div class="admin-gate-title">ADMIN ACCESS</div><h3>관리자실 접속</h3><p>아래 비밀번호를 입력하면 모든 진화 캐릭터를 시험할 수 있습니다.</p><input id="admin-password" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" data-action="admin-login">관리자실 입장</button><small>관리자 테스트용 클라이언트 화면입니다. 실제 계정·서버 보안은 별도 구현이 필요합니다.</small></div>');
+}
+
 let practice=null,practiceTimer=0,matchCountdownTimers=[];
 function clearMatchCountdown(){
  matchCountdownTimers.forEach(timer=>clearTimeout(timer));
@@ -1006,6 +1077,7 @@ function moveJoy(e){
 function stopJoy(){joy={x:0,y:0,active:false};touchKnob.style.transform='translate(0,0)';}
 touchZone.addEventListener('pointerup',stopJoy);touchZone.addEventListener('pointercancel',stopJoy);
 
+document.addEventListener('input',e=>{if(e.target?.id==='master-volume'){setMasterVolume(e.target.value);}});
 document.addEventListener('click',e=>{
  const starter=e.target.closest('[data-starter]');
  if(starter){chooseStarter(starter.dataset.starter);return;}
@@ -1041,6 +1113,8 @@ document.addEventListener('click',e=>{
  else if(a==='friends')openFriends();
  else if(a==='profile')openProfile();
  else if(a==='settings')openSettings();
+ else if(a==='admin-login'){const input=$('#admin-password');if(input?.value===ADMIN_ACCESS_CODE){adminUnlocked=true;openAdminRoom();playSfx('tap');}else{if(input)input.value='';toast('관리자 비밀번호가 올바르지 않습니다.');}}
+ else if(a==='admin-test')startAdminTrial(id,Number(btn.dataset.stage)||1);
  else if(a==='battle')openBattle();
  else if(a==='start-practice')startPractice();
  else if(a==='use-card')useCard(id);
