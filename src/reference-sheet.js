@@ -5,10 +5,13 @@ const rows={
  mossdeer:[0,426,710,531],flowerowl:[0,550,710,638],mushroom:[0,665,710,741],
  rockboar:[730,425,1536,531],claygolem:[730,548,1536,639],crystalfox:[730,665,1536,741]
 };
+// Tall evolved forms extend above the baseline of their row.
+const topOverrides={ashcat:[40,32,26,22,8],emberbird:[168,162,155,151,150],magma:[279,275,272,268,265],droplet:[38,32,24,20,8],coralserpent:[166,160,153,150,145],mistjelly:[279,274,268,265,260],mossdeer:[426,420,410,398,398],flowerowl:[550,546,542,538,534],mushroom:[665,655,650,647,645],rockboar:[425,420,415,410,407],claygolem:[548,540,536,532,530],crystalfox:[665,657,650,646,643]};
 const edges={left:[0,125,240,395,540,710],right:[730,850,970,1110,1280,1536]};
 export function sheetRect(id,stage,width=1536,height=768){
  const row=rows[id];if(!row||!Number.isInteger(stage)||stage<1||stage>5)return null;
- const [left,top,right,bottom]=row,e=left===0?edges.left:edges.right;
+ const [left,baseTop,right,bottom]=row,e=left===0?edges.left:edges.right;
+ const top=topOverrides[id]?.[stage-1]??baseTop;
  const sx=width/1536,sy=height/768;
  return {x:(e[stage-1]+2)*sx,y:top*sy,w:(e[stage]-e[stage-1]-4)*sx,h:(bottom-top)*sy};
 }
