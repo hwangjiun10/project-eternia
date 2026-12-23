@@ -45,7 +45,7 @@ test('7-second basic attack and two-second guard are wired to the controls', () 
   assert.match(rules, /BASIC_ATTACK_DAMAGE = 5/);
 });
 
-test('admin room is a temporary 75-form test lab and labels local-only presence', () => {
+test('admin room is a temporary 60-form test lab and labels local-only presence', () => {
   assert.match(game, /const ADMIN_ACCESS_CODE='0126'/);
   assert.match(game, /adminPartnerFormsHtml/);
   assert.match(game, /partner\.forms\.map/);
