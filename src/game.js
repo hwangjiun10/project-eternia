@@ -397,6 +397,8 @@ function openEvolutionGuide(){
  '<div class="evolution-guide-hero"><canvas class="partner-preview" data-partner="'+p.id+'" data-stage="'+pr.stage+'" width="220" height="140"></canvas><div><b>'+p.forms[pr.stage-1]+'</b><small>현재 '+pr.stage+' / 5단계 · Lv.'+pr.level+'</small></div></div><div class="evolution-guide-list">'+rows+'</div><div class="notice">진화는 레벨 조건과 해당 속성 성장석을 모두 충족해야 합니다. 조건 충족 후 파트너 메뉴의 진화 제단에서 진행할 수 있습니다.</div>');
 }
 let practice=null,practiceTimer=0,matchCountdownTimers=[];
+const heldKeys=new Set();
+let cardPointerState=null,suppressCardClickUntil=0;
 let masterAudioContext=null;
 function playSfx(kind='tap'){
  const volume=Math.max(0,Math.min(1,(state.settings?.volume??70)/100));
@@ -767,19 +769,22 @@ function finishPractice(){
  practice.ended=true;practice.active=false;
  if(practiceTimer){clearInterval(practiceTimer);practiceTimer=0;}
  const outcome=practice.enemyHp<=0?'win':practice.playerHp<=0?'loss':practice.enemyHp<practice.playerHp?'win':practice.enemyHp>practice.playerHp?'loss':'draw';
- const win=outcome==='win';
- if(win){
+ const win=outcome==='win',adminMode=practice.mode==='admin';
+ if(win&&!adminMode){
   state.player.wins++;state.player.coins+=120;playerXp(45);levelUpPartner(state.active,35);
-  state.items.exp++;save();updateHud();
+  state.items.exp++;const used=practice.hero?.partnerId||state.active;
+  if(state.progress[used])state.progress[used].defeats=(state.progress[used].defeats||0)+1;
+  save();updateHud();
  }
  const root=$('#battle-result');
  if(root){
-  root.innerHTML='<div class="battle-result-panel"><div class="modal-eyebrow">ARENA RESULT · 03:00</div><h2>'+(win?'승리!':outcome==='draw'?'무승부':'패배')+'</h2><p>'+(win?'아레나 전투에서 승리했습니다. 코인 120개와 성장 보상을 획득했습니다.':outcome==='draw'?'3분 종료 · 두 거점의 체력이 같아 무승부입니다.':'상대에게 거점 체력 우위를 내주었습니다. 덱과 배치를 바꾸어 다시 도전해 보세요.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button></div></div>';
+  root.innerHTML='<div class="battle-result-panel"><div class="modal-eyebrow">'+(adminMode?'ADMIN TEST RESULT':'ARENA RESULT · 03:00')+'</div><h2>'+(win?'승리!':outcome==='draw'?'무승부':'패배')+'</h2><p>'+(adminMode?'관리자 시험 전투가 종료되었습니다. 플레이어 데이터와 진화 상태에는 반영되지 않았습니다.':win?'아레나 전투에서 승리했습니다. 코인 120개와 성장 보상을 획득했습니다.':outcome==='draw'?'3분 종료 · 두 거점의 체력이 같아 무승부입니다.':'상대에게 거점 체력 우위를 내주었습니다. 이동과 카드 배치를 바꾸어 다시 도전해 보세요.')+'</p><div class="result-actions"><button class="btn" data-action="start-practice">다시 도전</button><button class="btn ghost" data-action="return-lobby">로비로</button>'+(adminMode?'<button class="btn ghost" data-action="admin-room">관리자실</button>':'')+'</div></div>';
   root.classList.remove('hidden');
  }
 }
+
 function returnToLobby(){
- stopPractice();practice=null;
+ stopPractice();practice=null;heldKeys.clear();cardPointerState=null;sendLocalPresence();
  document.body.classList.add('lobby-open');
  $('#battle-screen').classList.add('hidden');
  $('#ui').classList.remove('in-battle');$('#ui').classList.add('lobby-mode');
@@ -1071,91 +1076,88 @@ function drawLobbyScene(w,h,time){
  vignette.addColorStop(0,'#02081500');vignette.addColorStop(1,'#020815aa');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
 }
 function drawBattleScene(w,h,time,p){
- const dpr=Math.min(window.devicePixelRatio||1,3);
- const bg=ctx.createLinearGradient(0,0,w,h);
- bg.addColorStop(0,'#09172c');bg.addColorStop(.5,'#123449');bg.addColorStop(1,'#090f20');
- ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- const left=12,top=Math.max(112,Math.round(h*.145)),arenaW=w-24,arenaH=Math.max(250,h-top-160),bottom=top+arenaH,cx=left+arenaW*.5;
- ctx.save();
- ctx.shadowColor='#000a';ctx.shadowBlur=24;
- roundedRect(ctx,left,top,arenaW,arenaH,20,'#19394a','#e8d6adcc',2);
- ctx.shadowBlur=0;
- const field=ctx.createLinearGradient(left,top,left+arenaW,bottom);
- field.addColorStop(0,'#347b58');field.addColorStop(.45,'#286b51');field.addColorStop(1,'#1b493e');
- roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,16,field,'#c8f1d333');
- const laneXs=[left+arenaW*.31,left+arenaW*.69];
- laneXs.forEach((x,index)=>{
-  const active=p&&p.selectedLane===index;
-  ctx.save();
-  roundedRect(ctx,x-23,top+10,46,arenaH-20,13,active?'#c6fff01b':'#051e2719',active?'#c8f6e477':'#ddf6df26');
-  const sheen=ctx.createLinearGradient(x-18,top,x+18,top);
-  sheen.addColorStop(0,'#ffffff00');sheen.addColorStop(.5,active?'#e0fff024':'#ffffff0b');sheen.addColorStop(1,'#ffffff00');
-  roundedRect(ctx,x-18,top+12,36,arenaH-24,10,sheen);
-  ctx.restore();
- });
- const riverY=top+arenaH*.5,river=ctx.createLinearGradient(0,riverY-18,0,riverY+18);
- river.addColorStop(0,'#2c8da9');river.addColorStop(.5,'#76d4d2');river.addColorStop(1,'#206c89');
- ctx.fillStyle=river;ctx.fillRect(left+4,riverY-17,arenaW-8,34);
- for(let i=0;i<2;i++){
-  const x=laneXs[i];
-  ctx.save();ctx.shadowColor='#c6f0df55';ctx.shadowBlur=12;
-  roundedRect(ctx,x-22,riverY-30,44,60,7,'#a8895f','#f5dbad',2);
-  for(let plank=0;plank<6;plank++){
-   ctx.strokeStyle='#503d32aa';ctx.lineWidth=1;
-   ctx.beginPath();ctx.moveTo(x-18+plank*7.2,riverY-25);ctx.lineTo(x-18+plank*7.2,riverY+25);ctx.stroke();
-  }
-  ctx.strokeStyle='#fff0c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-21,riverY-27);ctx.lineTo(x+21,riverY-27);ctx.moveTo(x-21,riverY+27);ctx.lineTo(x+21,riverY+27);ctx.stroke();
-  ctx.restore();
+ const left=12,top=Math.max(112,Math.round(h*.145)),arenaW=w-24,arenaH=Math.max(250,h-top-160),bottom=top+arenaH,cx=left+arenaW*.5,mid=top+arenaH*.5;
+ const own=ELEMENTS.find(item=>item.id===p.hero.element)||ELEMENTS[0];
+ const foe=ELEMENTS.find(item=>item.id===p.enemyHero.element)||ELEMENTS[0];
+ const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#081526');bg.addColorStop(.48,'#142d43');bg.addColorStop(1,'#060d1c');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.shadowColor='#000b';ctx.shadowBlur=26;
+ roundedRect(ctx,left,top,arenaW,arenaH,22,'#102b3d','#e7d6b3cc',2);ctx.shadowBlur=0;
+ const upper=ctx.createLinearGradient(0,top,0,mid);upper.addColorStop(0,foe.deep);upper.addColorStop(1,'#172f43');
+ roundedRect(ctx,left+4,top+4,arenaW-8,arenaH*.5,17,upper);
+ const lower=ctx.createLinearGradient(0,mid,0,bottom);lower.addColorStop(0,'#17374a');lower.addColorStop(1,own.deep);
+ roundedRect(ctx,left+4,mid,arenaW-8,arenaH*.5-4,17,lower);
+ ctx.save();ctx.globalAlpha=.14;ctx.fillStyle=foe.color;ctx.fillRect(left+5,top+5,arenaW-10,arenaH*.5-5);ctx.fillStyle=own.color;ctx.fillRect(left+5,mid,arenaW-10,arenaH*.5-5);ctx.restore();
+ // Subtle formation guides: the whole half is walkable, not lane-locked.
+ for(let i=1;i<5;i++){
+  const x=left+arenaW*i/5;ctx.strokeStyle='#e9f8ff10';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top+9);ctx.lineTo(x,bottom-9);ctx.stroke();
  }
- for(let i=0;i<24;i++){
-  const x=left+10+i*(arenaW-20)/23;
-  ctx.globalAlpha=.16;drawSpark(ctx,x,top+16+(i%3)*8,2.5,i%2?'#d5ffe0':'#d7f6ff');
+ for(let i=1;i<7;i++){
+  const y=top+arenaH*i/8;ctx.strokeStyle='#e9f8ff0a';ctx.beginPath();ctx.moveTo(left+8,y);ctx.lineTo(left+arenaW-8,y);ctx.stroke();
  }
- ctx.globalAlpha=1;
+ ctx.setLineDash([8,8]);ctx.strokeStyle='#ffffff66';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(left+8,mid);ctx.lineTo(left+arenaW-8,mid);ctx.stroke();ctx.setLineDash([]);
+ const river=ctx.createLinearGradient(0,mid-15,0,mid+15);river.addColorStop(0,'#3b93b4');river.addColorStop(.5,'#a0e7e5');river.addColorStop(1,'#28647f');
+ roundedRect(ctx,left+5,mid-11,arenaW-10,22,8,river,'#d0f7ff88',1);
+ for(let i=0;i<3;i++){ctx.globalAlpha=.25;ctx.strokeStyle='#e3ffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left+arenaW*(.12+i*.3),mid-4);ctx.quadraticCurveTo(left+arenaW*(.2+i*.3),mid+5,left+arenaW*(.28+i*.3),mid-3);ctx.stroke();}ctx.globalAlpha=1;
  const tower=(x,y,enemy,scale=1,core=false)=>{
   ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-  const main=enemy?'#653f59':'#285b70',light=enemy?'#f1aaa2':'#b5f2e3',glow=enemy?'#ff9d99':'#86f7df';
-  const metal=ctx.createLinearGradient(-17,-24,18,23);
-  metal.addColorStop(0,enemy?'#d18a88':'#72bdc5');metal.addColorStop(.35,main);metal.addColorStop(1,'#0d2638');
-  ctx.shadowColor=glow;ctx.shadowBlur=core?20:12;
-  roundedRect(ctx,-15,-21,30,42,7,metal,light);
-  poly(ctx,[[-19,-16],[-14,-31],[-6,-23],[0,-36],[7,-23],[14,-31],[19,-16]],main,light,1.7);
-  roundedRect(ctx,-6,-10,12,18,4,enemy?'#3c2940':'#173949',light,1);
-  ellipse(ctx,0,-5,4,4,glow,'#ffffffaa',1);
-  const shine=ctx.createLinearGradient(-12,-18,9,5);shine.addColorStop(0,'#ffffff85');shine.addColorStop(.35,'#ffffff15');shine.addColorStop(1,'#ffffff00');
-  roundedRect(ctx,-12,-18,9,27,3,shine);
-  if(core){drawCrystal(ctx,0,-31,8,light);}
-  ctx.shadowBlur=0;ctx.strokeStyle=light;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-19,20);ctx.lineTo(19,20);ctx.stroke();
+  const element=enemy?foe:own,main=enemy?'#603f59':'#24586b',light=enemy?'#f2b1b3':'#b4f3e2';
+  const metal=ctx.createLinearGradient(-18,-26,19,25);metal.addColorStop(0,element.color);metal.addColorStop(.38,main);metal.addColorStop(1,'#0a1a2b');
+  ctx.shadowColor=element.color;ctx.shadowBlur=core?20:12;
+  roundedRect(ctx,-16,-22,32,44,8,metal,light);
+  poly(ctx,[[-20,-16],[-15,-31],[-7,-23],[0,-39],[7,-23],[15,-31],[20,-16]],main,light,2);
+  roundedRect(ctx,-7,-11,14,20,4,'#0c1e31',light,1);
+  drawCrystal(ctx,0,-5,core?8:5,light);
+  ctx.shadowBlur=0;ctx.strokeStyle='#ffffff66';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,22);ctx.lineTo(20,22);ctx.stroke();
   ctx.restore();
  };
- tower(cx,top+28,true,1.08,true);
- tower(laneXs[0],top+82,true,.78);tower(laneXs[1],top+82,true,.78);
- tower(laneXs[0],bottom-82,false,.78);tower(laneXs[1],bottom-82,false,.78);
- tower(cx,bottom-28,false,1.08,true);
- if(p){
-  const units=[...p.allyUnits.map(unit=>({...unit,side:'ally'})),...p.enemyUnits.map(unit=>({...unit,side:'enemy'}))];
-  units.forEach((unit,index)=>{
-   const px=laneXs[unit.lane||0],py=top+(1-unit.x)*arenaH+Math.sin(time*2+index)*1.4;
-   ctx.save();ctx.globalAlpha=.34;ctx.fillStyle='#07121b';ctx.beginPath();ctx.ellipse(px,py+19,16,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
-   if(unit.attackFlash>0){
-    ctx.save();ctx.globalAlpha=Math.min(1,unit.attackFlash*7);ctx.shadowColor=unit.side==='ally'?'#a5f3ff':'#ffc0aa';ctx.shadowBlur=16;
-    drawSpark(ctx,px,py-8,8,unit.side==='ally'?'#d9f9ff':'#ffe0d7');ctx.restore();
-   }
-   ctx.save();ctx.translate(px,py);if(unit.side==='enemy')ctx.scale(-1,1);
-   const partnerId=PARTNERS.some(partner=>partner.id===unit.partnerId)?unit.partnerId:state.active;
-   drawCreature(partnerId,unit.stage||1,0,0,.48,unit.walkPhase||time,true);ctx.restore();
-   const barW=36,bx=px-barW/2,by=py+23;
-   roundedRect(ctx,bx,by,barW,4,3,'#07151fdd');
-   roundedRect(ctx,bx,by,barW*Math.max(0,unit.hp/unit.maxHp),4,3,unit.side==='ally'?'#9df2d0':'#ff9f9a');
-   ctx.save();ctx.font='700 7px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#08111c';ctx.shadowBlur=4;ctx.fillText(unit.name,px,by+11);ctx.restore();
-  });
+ tower(cx,top+31,true,1.1,true);tower(cx,bottom-31,false,1.1,true);
+ tower(left+arenaW*.18,top+35,true,.56);tower(left+arenaW*.82,top+35,true,.56);
+ tower(left+arenaW*.18,bottom-35,false,.56);tower(left+arenaW*.82,bottom-35,false,.56);
+ const drawUnit=(unit,side,index)=>{
+  const px=left+unit.x*arenaW,py=top+unit.y*arenaH,el=ELEMENTS.find(item=>item.id===unit.element)||ELEMENTS[0];
+  ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#020b13';ctx.beginPath();ctx.ellipse(px,py+23,19,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if(unit.attackFlash>0||unit.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,(unit.attackFlash||unit.hitFlash)*5);ctx.shadowColor=el.color;ctx.shadowBlur=18;drawSpark(ctx,px,py-8,8,el.color);ctx.restore();}
+  ctx.save();if(side==='enemy')ctx.scale(-1,1);
+  drawCreature(unit.partnerId,unit.stage||1,px,py,.38,unit.walkPhase||time,true);ctx.restore();
+  const bw=43,bx=px-bw/2,by=py+28;roundedRect(ctx,bx,by,bw,4,3,'#06121ddd');roundedRect(ctx,bx,by,bw*Math.max(0,unit.hp/unit.maxHp),4,3,side==='ally'?'#9cf2d0':'#ff9d9d');
+ };
+ const drawHero=(fighter,side)=>{
+  const px=left+fighter.x*arenaW,py=top+fighter.y*arenaH,el=ELEMENTS.find(item=>item.id===fighter.element)||ELEMENTS[0];
+  ctx.save();ctx.globalAlpha=.24;ctx.fillStyle=el.color;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(px,py+25,38,10,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if(fighter.guardUntil>p.time){
+   ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#e7fbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(px,py,48+Math.sin(time*9)*3,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if(fighter.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(.7,fighter.hitFlash*2);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,43,0,Math.PI*2);ctx.fill();ctx.restore();}
+  ctx.save();drawCreature(fighter.partnerId,fighter.stage,px,py,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');ctx.restore();
+  const bw=70,bx=px-bw/2,by=py+51;
+  roundedRect(ctx,bx,by,bw,7,4,'#071420ed','#ffffff55',1);roundedRect(ctx,bx+1,by+1,(bw-2)*Math.max(0,fighter.hp/fighter.maxHp),5,3,side==='ally'?el.color:el.color);
+  ctx.save();ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#020812';ctx.shadowBlur=6;ctx.fillText(fighter.name,px,by+18);ctx.font='800 7px system-ui';ctx.fillStyle=el.color;ctx.fillText(side==='ally'?'MY PARTNER':'RIVAL PARTNER',px,by+28);ctx.restore();
+ };
+ // Team side emblems keep each element visible from its own battle perspective.
+ ctx.save();ctx.globalAlpha=.8;ctx.font='900 10px system-ui';ctx.textAlign='left';ctx.fillStyle=foe.color;ctx.fillText(foe.icon+' '+foe.name+' FIELD',left+14,top+19);ctx.textAlign='right';ctx.fillStyle=own.color;ctx.fillText(own.icon+' '+own.name+' FIELD',left+arenaW-14,bottom-12);ctx.restore();
+ p.enemyUnits.forEach((unit,index)=>drawUnit(unit,'enemy',index));
+ p.allyUnits.forEach((unit,index)=>drawUnit(unit,'ally',index));
+ drawHero(p.enemyHero,'enemy');drawHero(p.hero,'ally');
+ // Element-coded projectile trails.
+ for(const bolt of p.projectiles){
+  const px=left+bolt.x*arenaW,py=top+bolt.y*arenaH,ex=left+bolt.targetX*arenaW,ey=top+bolt.targetY*arenaH;
+  const color=ELEMENT_COLORS[bolt.element]||'#fff';
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=bolt.kind==='basic'?3:5;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.globalAlpha=.88;
+  ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(ex-px)*.55,py+(ey-py)*.55);ctx.stroke();
+  ellipse(ctx,px,py,bolt.kind==='basic'?4:6,bolt.kind==='basic'?4:6,'#fff',color,2);ctx.restore();
  }
- const gloss=ctx.createLinearGradient(left,top,left,bottom);
- gloss.addColorStop(0,'#ffffff17');gloss.addColorStop(.18,'#ffffff05');gloss.addColorStop(.5,'#ffffff00');gloss.addColorStop(1,'#01090f30');
- roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,15,gloss);
- ctx.strokeStyle='#f8e5bf55';ctx.lineWidth=1;roundedRect(ctx,left+5,top+5,arenaW-10,arenaH-10,14,null,'#f8e5bf44');
- const vignette=ctx.createRadialGradient(w*.5,h*.48,Math.min(w,h)*.2,w*.5,h*.48,Math.max(w,h)*.7);
- vignette.addColorStop(0,'#03101900');vignette.addColorStop(1,'#02081355');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+ for(const effect of p.effects){
+  const ratio=Math.max(0,effect.life/effect.maxLife),px=left+effect.x*arenaW,py=top+effect.y*arenaH,color=ELEMENT_COLORS[effect.element]||'#fff';
+  ctx.save();ctx.globalAlpha=ratio;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.lineWidth=3;
+  const radius=(1-ratio)*effect.radius*Math.min(arenaW,arenaH)+8;
+  ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.stroke();
+  if(effect.type==='guard'||effect.type==='heal'){ctx.beginPath();ctx.arc(px,py,radius*.58,0,Math.PI*2);ctx.stroke();}
+  if(effect.type==='spell'||effect.type==='impact'||effect.type==='hit'){for(let k=0;k<5;k++)drawSpark(ctx,px+Math.cos(k*1.256+time*3)*radius,py+Math.sin(k*1.256+time*3)*radius,4,color);}
+  ctx.restore();
+ }
+ const gloss=ctx.createLinearGradient(left,top,left,bottom);gloss.addColorStop(0,'#ffffff15');gloss.addColorStop(.2,'#ffffff04');gloss.addColorStop(.52,'#ffffff00');gloss.addColorStop(1,'#01090f35');
+ roundedRect(ctx,left+4,top+4,arenaW-8,arenaH-8,16,gloss);ctx.strokeStyle='#f8e5bf66';ctx.lineWidth=1;roundedRect(ctx,left+5,top+5,arenaW-10,arenaH-10,15,null,'#f8e5bf55');
+ const vignette=ctx.createRadialGradient(w*.5,h*.48,Math.min(w,h)*.2,w*.5,h*.48,Math.max(w,h)*.7);vignette.addColorStop(0,'#03101900');vignette.addColorStop(1,'#02081355');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
  ctx.restore();
 }
 function drawWorld(ms){
