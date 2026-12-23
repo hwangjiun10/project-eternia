@@ -1179,8 +1179,8 @@ function drawBattleScene(w,h,time,p){
   const px=left+unit.x*arenaW,py=top+unit.y*arenaH,el=ELEMENTS.find(item=>item.id===unit.element)||ELEMENTS[0];
   ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#020b13';ctx.beginPath();ctx.ellipse(px,py+23,19,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
   if(unit.attackFlash>0||unit.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(1,(unit.attackFlash||unit.hitFlash)*5);ctx.shadowColor=el.color;ctx.shadowBlur=18;drawSpark(ctx,px,py-8,8,el.color);ctx.restore();}
-  ctx.save();if(side==='enemy')ctx.scale(-1,1);
-  drawCreature(unit.partnerId,unit.stage||1,px,py,.38,unit.walkPhase||time,true);ctx.restore();
+  ctx.save();ctx.translate(px,py);if(side==='enemy')ctx.scale(-1,1);
+  drawCreature(unit.partnerId,unit.stage||1,0,0,.38,unit.walkPhase||time,true);ctx.restore();
   const bw=43,bx=px-bw/2,by=py+28;roundedRect(ctx,bx,by,bw,4,3,'#06121ddd');roundedRect(ctx,bx,by,bw*Math.max(0,unit.hp/unit.maxHp),4,3,side==='ally'?'#9cf2d0':'#ff9d9d');
  };
  const drawHero=(fighter,side)=>{
@@ -1190,10 +1190,10 @@ function drawBattleScene(w,h,time,p){
    ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#e7fbff';ctx.lineWidth=3;ctx.shadowColor=el.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(px,py,48+Math.sin(time*9)*3,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
   if(fighter.hitFlash>0){ctx.save();ctx.globalAlpha=Math.min(.7,fighter.hitFlash*2);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,43,0,Math.PI*2);ctx.fill();ctx.restore();}
-  ctx.save();
+  ctx.save();ctx.translate(px,py);
   if(side==='enemy')ctx.scale(-1,1);
   if(fighter.attackFlash>0){ctx.save();ctx.strokeStyle=el.color;ctx.lineWidth=4;ctx.shadowColor=el.color;ctx.shadowBlur=16;ctx.globalAlpha=Math.min(1,fighter.attackFlash*3);ctx.beginPath();ctx.arc(0,0,59,-.9,.75);ctx.stroke();ctx.restore();}
-  drawCreature(fighter.partnerId,fighter.stage,px,py,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');
+  drawCreature(fighter.partnerId,fighter.stage,0,0,.62,fighter.walkPhase||time,Math.abs(joy.x)+Math.abs(joy.y)>.08&&side==='ally');
   ctx.restore();
   const bw=70,bx=px-bw/2,by=py+51;
   roundedRect(ctx,bx,by,bw,7,4,'#071420ed','#ffffff55',1);roundedRect(ctx,bx+1,by+1,(bw-2)*Math.max(0,fighter.hp/fighter.maxHp),5,3,side==='ally'?el.color:el.color);
