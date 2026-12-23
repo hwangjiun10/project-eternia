@@ -5,7 +5,7 @@ const rows={
  mossdeer:[0,426,710,531],flowerowl:[0,550,710,638],mushroom:[0,665,710,741],
  rockboar:[730,425,1536,531],claygolem:[730,548,1536,639],crystalfox:[730,665,1536,741]
 };
-const edges={left:[0,125,240,395,540,710],right:[730,850,970,1100,1240,1536]};
+const edges={left:[0,125,240,395,540,710],right:[730,850,970,1110,1280,1536]};
 export function sheetRect(id,stage,width=1536,height=768){
  const row=rows[id];if(!row||!Number.isInteger(stage)||stage<1||stage>5)return null;
  const [left,top,right,bottom]=row,e=left===0?edges.left:edges.right;
@@ -24,5 +24,15 @@ export function extractPartner(sheet,id,stage){
  for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
  for(let y=0;y<h;y++){add(y*w);add(y*w+w-1);}
  while(head<tail){const i=q[head++],x=i%w;if(x>0)add(i-1);if(x<w-1)add(i+1);add(i-w);add(i+w);}
- c.putImageData(im,0,0);return out;
+ c.putImageData(im,0,0);
+ let minX=w,minY=h,maxX=-1,maxY=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(d[(y*w+x)*4+3]>32){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+ }
+ if(maxX<0)return out;
+ minX=Math.max(0,minX-3);minY=Math.max(0,minY-3);
+ maxX=Math.min(w-1,maxX+3);maxY=Math.min(h-1,maxY+3);
+ const trimmed=document.createElement('canvas');trimmed.width=maxX-minX+1;trimmed.height=maxY-minY+1;
+ trimmed.getContext('2d').drawImage(out,minX,minY,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
+ return trimmed;
 }
