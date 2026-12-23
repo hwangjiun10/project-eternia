@@ -1,7 +1,7 @@
 import { extractPartner } from './reference-sheet.js';
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
-import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor } from './battle-rules.js';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor, armorMultiplier } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 import { WEAPON_POOL, WEAPON_RARITY_WEIGHTS, getWeaponGachaPool } from './weapons.js';
 
@@ -690,7 +690,7 @@ function stepPractice(dt){
    const baseDamage=unit.dps*dt*getElementMultiplier(unit.element,target.unit.element);
    const armorFactor=100/(100+Math.max(0,Number(target.unit.defense)||0)*.42);
    const guarded=target.unit.guardUntil>p.time;
-   const reduced=baseDamage*armorFactor*(guarded?.25:1);
+   const reduced=baseDamage*armorMultiplier(target.unit.defense)*(guarded?.25:1);
    const absorbed=Math.min(target.unit.shield||0,reduced);
    target.unit.shield=Math.max(0,(target.unit.shield||0)-absorbed);
    target.unit.hp=Math.max(0,target.unit.hp-reduced+absorbed);
@@ -861,7 +861,7 @@ function leavePractice(){returnToLobby();}
 let lastFrame=0,worldTime=0,lastRender=0,lastHudPaint=0,simulationAccumulator=0;
 const TARGET_FRAME_MS=1000/30,FIXED_STEP=1/30;
 function resize(){
- const d=Math.min(window.devicePixelRatio||1,window.innerWidth<900?1.35:1.5),w=window.innerWidth,h=window.innerHeight;
+ const d=Math.min(window.devicePixelRatio||1,window.innerWidth<1100?1.25:1.4),w=window.innerWidth,h=window.innerHeight;
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.setTransform(d,0,0,d,0,0);
 }
@@ -1332,7 +1332,7 @@ function drawWorld(ms){
  if(document.hidden){lastFrame=ms;lastRender=ms;requestAnimationFrame(drawWorld);return;}
  if(lastRender&&ms-lastRender<TARGET_FRAME_MS-1){requestAnimationFrame(drawWorld);return;}
  const w=window.innerWidth,h=window.innerHeight;
- const d=Math.min(window.devicePixelRatio||1,w<900?1.35:1.5);
+ const d=Math.min(window.devicePixelRatio||1,w<1100?1.25:1.4);
  const dt=lastFrame?Math.min(.05,Math.max(0,(ms-lastFrame)/1000)):FIXED_STEP;
  lastFrame=ms;lastRender=ms;worldTime+=dt;
  // One 30fps simulation tick per rendered frame avoids the old 10fps movement stutter.
