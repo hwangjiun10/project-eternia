@@ -1,7 +1,7 @@
 import { extractPartner } from './reference-sheet.js';
 import { ELEMENTS, PARTNERS, ADVANTAGE, ITEMS, CARDS, getElementMultiplier } from './catalog.js';
 import { getEvolutionRequirement, evolvePartner, stageStatMultiplier } from './evolution.js';
-import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage } from './battle-rules.js';
+import { BASIC_ACTION_COOLDOWN, BASIC_GUARD_SECONDS, BASIC_ATTACK_DAMAGE, getCardCooldownSeconds, cardCooldownRemaining, isCooldownReady, isInsideTerritory, clampToTerritory, guardDamage, reduceByArmor } from './battle-rules.js';
 import { normalizeBattleDeck, MATCH_COUNTDOWN, remainingMatchSeconds } from './game-rules.js';
 import { WEAPON_POOL, getWeaponGachaPool } from './weapons.js';
 
@@ -494,8 +494,7 @@ function launchBattleProjectile(from,to,element,damage,side,speed=.78,kind='shot
 function applyHit(target,damage,sourceElement){
  if(!target||target.hp<=0)return 0;
  const advantage=getElementMultiplier(sourceElement,target.element);
- const armor=Math.max(0,Number(target.defense)||0);
- const amount=Math.max(1,Math.round(damage*advantage*(100/(100+armor*.42))));
+ const amount=reduceByArmor(Math.round(damage*advantage),target.defense);
  const guarded=target.guardUntil>practice.time;
  const mitigated=guardDamage(amount,guarded);
  const absorbed=Math.min(target.shield||0,mitigated);target.shield=Math.max(0,(target.shield||0)-absorbed);
