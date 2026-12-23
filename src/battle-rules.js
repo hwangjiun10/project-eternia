@@ -2,29 +2,30 @@ export const BASIC_ACTION_COOLDOWN = 7;
 export const BASIC_GUARD_SECONDS = 2;
 export const BASIC_ATTACK_DAMAGE = 5;
 
-// One independent timer per card. Stronger area skills keep a longer recovery time.
+// Independent skill cooldowns: 5–10 seconds, with stronger skills taking longer.
+export const SKILL_COOLDOWN_BAR_SECONDS = 10;
 export const CARD_COOLDOWN_SECONDS = Object.freeze({
- summon:13,
- flare:9,
- tide:11,
- vine:8,
- storm:14,
- wall:10,
- shield:8,
- dash:12,
- summon_water:15,
- summon_grass:13,
- summon_earth:14,
- lavafield:18,
- frostwave:11,
- bloom:15,
- pollen:12,
- earthquake:19,
- electricwall:12,
- flame_rush:13,
- tidal_prison:16,
- wild_bloom:15,
- quake_breaker:20
+ summon:7,
+ flare:5,
+ tide:6,
+ vine:5,
+ storm:8,
+ wall:6,
+ shield:5,
+ dash:7,
+ summon_water:8,
+ summon_grass:7,
+ summon_earth:8,
+ lavafield:9,
+ frostwave:6,
+ bloom:8,
+ pollen:7,
+ earthquake:10,
+ electricwall:7,
+ flame_rush:7,
+ tidal_prison:8,
+ wild_bloom:8,
+ quake_breaker:10
 });
 export function getCardCooldownSeconds(cardOrId){
  const id=typeof cardOrId==='string'?cardOrId:cardOrId?.id;
