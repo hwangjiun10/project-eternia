@@ -4,63 +4,35 @@ import { readFileSync } from 'node:fs';
 
 const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 
-test('each skill card receives its own cooldown timestamp only after a successful cast',()=>{
- assert.match(game,/p\.cardReadyAt\[id\]=p\.time\+getCardCooldownSeconds\(card\)/);
- assert.match(game,/if\(!isCooldownReady\(p\.cardReadyAt\[id\],p\.time\)\)/);
- assert.match(game,/const remaining=cardCooldownRemaining\(p\.cardReadyAt\[id\],p\.time\)/);
+test('1v1 duel has one player partner and one CPU rival with individual health',()=>{
+ assert.match(game,/hero:createBattleFighter\(partnerId,heroStage/);
+ assert.match(game,/enemyHero:createBattleFighter\(enemyPartner\.id,enemyStage/);
+ assert.match(game,/playerHp:0,enemyHp:0/);
+ assert.match(game,/practice\.hero\.hp/);
+ assert.match(game,/practice\.enemyHero\.hp/);
 });
 
-test('basic attack and guard have separate seven-second cooldown timers',()=>{
- assert.match(game,/p\.basicAttackReadyAt=p\.time\+BASIC_ACTION_COOLDOWN/);
- assert.match(game,/p\.guardReadyAt=p\.time\+BASIC_ACTION_COOLDOWN/);
- assert.match(game,/p\.hero\.guardUntil=p\.time\+BASIC_GUARD_SECONDS/);
+test('each selected player move triggers one CPU response and increments the turn',()=>{
+ assert.match(game,/if\(side==='ally'\)\{[\s\S]*?setTimeout\(\(\)=>runCpuDuelTurn\(\),520\)/);
+ assert.match(game,/p\.turn\+\+;p\.turnBusy=false/);
+ assert.match(game,/if\(!p\|\|!p\.active\|\|p\.ended\|\|\(side==='ally'&&p\.turnBusy\)\)/);
 });
 
-test('cooldown and energy states are both reflected by card button availability',()=>{
- assert.match(game,/node\.disabled=lowEnergy\|\|left>0/);
- assert.match(game,/lowEnergy\?'에너지 부족':'READY/);
- assert.match(game,/left>0\?Math\.ceil\(left\)\+'초 남음'/);
+test('cooldowns are per move and the match ends on knockout or timer',()=>{
+ assert.match(game,/moveReadyAt:\{\},enemyMoveReadyAt:\{\}/);
+ assert.match(game,/readyAt\[id\]=p\.time\+move\.cooldown/);
+ assert.match(game,/if\(p\.time>=p\.duration/);
+ assert.match(game,/finishPractice\(Math\.abs\(diff\)<\.015\?'draw'/);
 });
 
-test('elemental summon cards choose a partner of their own element',()=>{
- assert.match(game,/card\.id==='summon'\?getPartner\(p\.hero\.partnerId\):\(PARTNERS\.find\(item=>item\.element===card\.element\)/);
+test('admin battle reuses the 1v1 system without granting regular rewards',()=>{
+ assert.match(game,/startPractice\('admin',\{partnerId,stage:safeStage\}\)/);
+ assert.match(game,/const win=outcome==='win',adminMode=practice\.mode==='admin'/);
+ assert.match(game,/if\(win&&!adminMode\)/);
 });
 
-test('new tactical effects have real handlers and battlefield state',()=>{
- for(const effect of ['dashStrike','rootDamage','regen','knockback'])assert.match(game,new RegExp("card\\.effect==='?"+effect));
- assert.match(game,/unit\.rootUntil/);
- assert.match(game,/p\.regenZones\.push/);
- assert.match(game,/p\.hero\.x=target\.x/);
- assert.match(game,/unit\.y=Math\.max\(\.045,unit\.y-\.105\)/);
-});
-
-test('weapon stats affect partner attacks, armor, speed and skill power',()=>{
- assert.match(game,/WEAPON_POOL\.find\(item=>item\.name===state\.equipped/);
- assert.match(game,/attackCooldown:Math\.max\(/);
- assert.match(game,/defense:stats\.방어/);
- assert.match(game,/skillPower:stats\.skillPower/);
- assert.match(game,/reduceByArmor\(/);
-});
-
-test('simulation and drawing are capped to a stable 30 frames per second',()=>{
- assert.match(game,/TARGET_FRAME_MS=1000\/30/);
- assert.match(game,/FIXED_STEP=1\/30/);
- assert.doesNotMatch(game,/practiceTimer=setInterval/);
- assert.match(game,/simulationAccumulator/);
-});
-
-test('persistent lava-field and regeneration zones have timed simulation support',()=>{
- assert.match(game,/p\.damageZones\.push\(\{x:target\.x,y:target\.y,radius:\.2,remaining:4\.2/);
- assert.match(game,/zone\.tick<=0/);
- assert.match(game,/p\.regenZones\.push/);
- assert.match(game,/zone\.perSecond\*dt/);
-});
-
-test('legacy local saves safely receive an empty equipment map',()=>{
- assert.match(game,/s\.equipped=Object\.assign\(\{\},b\.equipped,s\.equipped\|\|\{\}\)/);
-});
-
-test('full-frame canvas filter is not applied during every render',()=>{
- const resize=game.slice(game.indexOf('function resize'),game.indexOf('function colorMix'));
- assert.doesNotMatch(resize,/ctx\.filter/);
+test('old card deploy handlers are no longer part of the battle UI',()=>{
+ const render=game.slice(game.indexOf('function renderPractice'),game.indexOf('function syncArenaDropBounds'));
+ assert.match(render,/id="duel-actions"/);
+ assert.doesNotMatch(render,/arena-card|card-hand|energy-bar/);
 });
