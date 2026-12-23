@@ -649,9 +649,8 @@ function stepPractice(dt){
   p.enemyUnits.push({name:enemy.forms[stage-1],partnerId:enemy.id,stage,icon:ICONS[enemy.id],element:enemy.element,
    x:Math.random()<.5?.34:.66,y:.08,hp:maxHp,maxHp,dps:20+stage*5,speed:.13,baseDamage:45+stage*10,walkPhase:Math.random()*6,attackFlash:0,side:'enemy'});
  }
- const all=[...p.allyUnits.map(unit=>({...unit,side:'ally'})),...p.enemyUnits.map(unit=>({...unit,side:'enemy'}))];
+ const all=[...p.allyUnits,...p.enemyUnits];
  for(const unit of all){
-  const source=unit.side==='ally'?p.allyUnits:p.enemyUnits;
   const opposing=unit.side==='ally'?p.enemyUnits:p.allyUnits;
   const dir=unit.side==='ally'?-1:1,baseY=unit.side==='ally'?.045:.955;
   unit.walkPhase+=dt*8;unit.attackFlash=Math.max(0,(unit.attackFlash||0)-dt);
@@ -660,7 +659,13 @@ function stepPractice(dt){
   const heroDist=Math.hypot(heroTarget.x-unit.x,heroTarget.y-unit.y);
   if(heroDist<.12&&(!target||heroDist<target.distance))target={unit:heroTarget,distance:heroDist};
   if(target&&target.distance<.13){
-   target.unit.hp=Math.max(0,target.unit.hp-unit.dps*dt);
+   const baseDamage=unit.dps*dt*getElementMultiplier(unit.element,target.unit.element);
+   const guarded=target.unit.guardUntil>p.time;
+   const reduced=guarded?baseDamage*.25:baseDamage;
+   const absorbed=Math.min(target.unit.shield||0,reduced);
+   target.unit.shield=Math.max(0,(target.unit.shield||0)-absorbed);
+   target.unit.hp=Math.max(0,target.unit.hp-reduced+absorbed);
+   target.unit.hitFlash=Math.max(target.unit.hitFlash||0,.08);
    unit.attackFlash=.12;unit.skillPose=.15;
   }else{
    const targetX=target?target.unit.x:unit.x;
@@ -744,7 +749,7 @@ function useCard(id,aim=null){
   const targets=p.enemyUnits.filter(unit=>Math.hypot(unit.x-target.x,unit.y-target.y)<radius);
   targets.forEach(unit=>unit.hp=Math.max(0,unit.hp-Math.round(card.power*.72*multiplier)));
   if(Math.hypot(p.enemyHero.x-target.x,p.enemyHero.y-target.y)<radius+.04)applyHit(p.enemyHero,card.power*.62,card.element);
-  if(!targets.length&&Math.hypot(p.enemyHero.x-target.x,p.enemyHero.y-target.y)>=radius+.04)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.3*multiplier));
+  if(target.y<.085)p.enemyHp=Math.max(0,p.enemyHp-Math.round(card.power*.5*multiplier));
   if(card.effect==='slowDamage')p.slowTime=Math.max(p.slowTime,5);
   addCombatEffect('spell',target.x,target.y,card.element,radius,card.cooldown?Math.min(1.2,card.cooldown/12):.8);
   message=card.name+' · 상대 진영 타격';
