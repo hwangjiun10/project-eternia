@@ -324,9 +324,9 @@ function openEquipment(){
   const has=owned.includes(w.id),equipped=state.equipped[id]===w.name;
   return '<div class="game-card"><span class="cost">'+w.icon+'</span><div class="muted">'+w.rarity+' · '+w.type+'</div><h4>'+w.name+'</h4><p>'+w.effect+'</p><button class="btn '+(has?'':'ghost')+'" data-action="equip" data-id="'+w.id+'" '+(has?'':'disabled')+'>'+(equipped?'장착 중':has?'장착하기':'미보유')+'</button></div>';
  }).join('');
- const bonus=activeWeapon?.effect||'무기 효과 없음';
- openModal('EQUIPMENT','전용 무기','획득한 무기를 장착하면 파트너의 전투 능력치와 스킬 위력이 실제 전투에 반영됩니다.',
- '<div class="notice">현재 파트너: '+p.forms[getProgress(id).stage-1]+' · 장착: '+(activeWeapon?.name||'없음')+'<br>'+bonus+'</div><div class="card-grid">'+list+'</div><div class="inline-row" style="margin-top:14px"><button class="btn" data-action="summon" data-kind="equipment">전용 무기 소환</button></div>');
+ const bonus=activeWeapon?.effect||'무기 효과 없음',stats=getStats(id);
+ openModal('EQUIPMENT','전용 무기','장착한 무기는 공격·방어·체력·속도와 스킬 위력을 실제 전투에 반영합니다.',
+ '<div class="notice">현재 파트너: '+p.forms[getProgress(id).stage-1]+' · 장착: '+(activeWeapon?.name||'없음')+'<br>'+bonus+'<br>현재 능력치 · 공격 '+stats.공격+' / 방어 '+stats.방어+' / 체력 '+stats.체력+' / 속도 '+stats.속도+'</div><div class="card-grid">'+list+'</div><div class="inline-row" style="margin-top:14px"><button class="btn" data-action="summon" data-kind="equipment">전용 무기 소환</button></div>');
 }
 function equipWeapon(weaponId){
  const w=WEAPON_POOL.find(x=>x.id===weaponId);
@@ -371,8 +371,8 @@ function pullGacha(kind,count){
    const pool=pools[rarity],item=pool[Math.floor(Math.random()*pool.length)];
    state.items[item]=(state.items[item]||0)+1;results.push((ITEMS.find(x=>x.id===item)?.name||item)+' ['+rarity+']');
   }else if(kind==='equipment'){
-   const pool=WEAPON_POOL.filter(x=>x.rarity===rarity),w=pool[Math.floor(Math.random()*pool.length)];
-   if(!state.weapons.includes(w.id)){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
+   const pool=WEAPON_POOL.filter(x=>x.rarity===rarity),safePool=pool.length?pool:WEAPON_POOL,w=safePool[Math.floor(Math.random()*safePool.length)];
+   if(!state.weapons.includes(w.id){state.weapons.push(w.id);results.push(w.name+' ['+w.rarity+']');}
    else{state.player.coins+=80;results.push('중복 '+w.name+' → 코인 +80');}
   }else{
    const pool=CARDS.filter(x=>x.rarity===rarity),c=pool[Math.floor(Math.random()*pool.length)];
@@ -494,7 +494,7 @@ function createBattleFighter(partnerId,stage,side,x,y){
  const stats=state.owned.includes(partnerId)?getStats(partnerId):{체력:100*stageStatMultiplier(stage),공격:65*stageStatMultiplier(stage),방어:55*stageStatMultiplier(stage),속도:60*stageStatMultiplier(stage)};
  const maxHp=Math.round(245+stats.체력*.72+(stage-1)*42);
  return{partnerId,stage,name:partner.forms[stage-1],element:element.id,side,x,y,hp:maxHp,maxHp,
-  speed:.24+stats.속도*.0008,attackDamage:Math.round((14+stats.공격*.16)*(stats.skillPower||1)),attackCooldown:1.35,skillPower:stats.skillPower||1,
+  speed:.24+stats.속도*.0008,attackDamage:Math.round((14+stats.공격*.16)*(stats.skillPower||1)),attackCooldown:Math.max(.98,1.55-stats.속도*.004),defense:stats.방어||0,skillPower:stats.skillPower||1,
   attackReadyAt:0,attackFlash:0,hitFlash:0,guardUntil:0,guardReadyAt:0,rootUntil:0,shield:0,walkPhase:Math.random()*6,skillPose:0};
 }
 function addCombatEffect(type,x,y,element,radius=.14,life=.7){
@@ -510,7 +510,8 @@ function launchBattleProjectile(from,to,element,damage,side,speed=.78,kind='shot
 function applyHit(target,damage,sourceElement){
  if(!target||target.hp<=0)return 0;
  const advantage=getElementMultiplier(sourceElement,target.element);
- const amount=Math.max(1,Math.round(damage*advantage));
+ const armor=Math.max(0,Number(target.defense)||0);
+ const amount=Math.max(1,Math.round(damage*advantage*(100/(100+armor*.42))));
  const guarded=target.guardUntil>practice.time;
  const mitigated=guardDamage(amount,guarded);
  const absorbed=Math.min(target.shield||0,mitigated);target.shield=Math.max(0,(target.shield||0)-absorbed);
