@@ -83,5 +83,17 @@
 <div id="modal-root" class="hidden"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><div class="modal-eyebrow" id="modal-eyebrow">ETERNIA</div><h2 id="modal-title">메뉴</h2><p class="modal-desc" id="modal-desc"></p></div><button class="close-btn" id="modal-close" aria-label="닫기">×</button></div><div class="modal-body" id="modal-body"></div></section></div>
 
 <script type="module" src="./src/game.js?v=start-fix-1"></script>
+<script>
+(function(){
+ var button=document.getElementById('intro-start');
+ if(!button)return;
+ setTimeout(function(){
+  if(button.disabled && button.textContent==='로딩 중…'){
+   button.textContent='다시 불러오기';button.disabled=false;
+   button.addEventListener('click',function(){location.reload();},{once:true});
+  }
+ },20000);
+})();
+</script>
 </body>
 </html>
