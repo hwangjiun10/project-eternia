@@ -15,7 +15,7 @@ test('first-run intro contains four-element final-form partners and a five-secon
   for (const partnerId of ['ashcat','coralserpent','mossdeer','rockboar']) {
     assert.match(indexHtml, new RegExp('data-partner="' + partnerId + '"'));
   }
-  assert.match(gameJs, /const began=Date\.now\(\),duration=5000/);
+  assert.match(gameJs, /const began=Date\.now\(\),duration=5000/);\n  assert.match(gameJs, /partnerSheetReady/);
   assert.match(indexHtml, /id="intro-progress-fill"/);
 });
 
