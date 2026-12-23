@@ -11,8 +11,8 @@ test('app entry loads versioned CSS and the current game module', () => {
   assert.match(indexHtml, /src\/game\.js\?v=/);
 });
 
-test('first-run intro contains five final-form partners and a five-second progress sequence', () => {
-  for (const partnerId of ['ashcat','coralserpent','mossdeer','thunderwolf','rockboar']) {
+test('first-run intro contains four-element final-form partners and a five-second progress sequence', () => {
+  for (const partnerId of ['ashcat','coralserpent','mossdeer','rockboar']) {
     assert.match(indexHtml, new RegExp('data-partner="' + partnerId + '"'));
   }
   assert.match(gameJs, /const began=Date\.now\(\),duration=5000/);
