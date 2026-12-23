@@ -90,5 +90,5 @@ export const CARDS = [
  {id:'bloom',name:'자연 회복',type:'회복',cost:4,element:'grass',rarity:'희귀',effect:'heal',power:235,desc:'자연의 힘으로 아군 거점을 크게 회복한다.'},
  {id:'pollen',name:'꽃가루 폭풍',type:'범위 공격',cost:3,element:'grass',rarity:'영웅',effect:'slowDamage',power:125,desc:'꽃가루 폭풍이 적에게 피해를 주고 이동을 방해한다.'},
  {id:'earthquake',name:'대지진',type:'범위 공격',cost:5,element:'earth',rarity:'전설',effect:'damage',power:250,desc:'전장 전체에 지진을 일으켜 적 거점을 강타한다.'},
- {id:'electricwall',name:'암석 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'암석 장벽이 적의 진격을 막고 아군을 보호한다.'}
+ {id:'electricwall',name:'수정 장벽',type:'방어',cost:3,element:'earth',rarity:'희귀',effect:'shield',power:150,desc:'푸른 수정 장벽이 아군 유닛을 보호한다.'}
 ];
