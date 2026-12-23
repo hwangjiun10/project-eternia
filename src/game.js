@@ -409,7 +409,7 @@ function playSfx(kind='tap'){
   masterAudioContext=masterAudioContext||new AudioCtor();
   if(masterAudioContext.state==='suspended')masterAudioContext.resume();
   const ctxAudio=masterAudioContext,osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();
-  const presets={tap:[420,520,.07,'sine'],attack:[190,95,.13,'triangle'],guard:[260,520,.2,'sine'],fire:[310,95,.22,'sawtooth'],water:[520,240,.28,'sine'],grass:[360,640,.24,'triangle'],lightning:[760,150,.16,'sawtooth'],earth:[130,70,.3,'triangle'],evolve:[170,920,.85,'sawtooth']};
+  const presets={tap:[420,520,.07,'sine'],attack:[190,95,.13,'triangle'],guard:[260,520,.2,'sine'],fire:[310,95,.22,'sawtooth'],water:[520,240,.28,'sine'],grass:[360,640,.24,'triangle'],earth:[130,70,.3,'triangle'],evolve:[170,920,.85,'sawtooth']};
   const [start,end,duration,wave]=presets[kind]||presets.tap;
   const now=ctxAudio.currentTime;
   osc.type=wave;osc.frequency.setValueAtTime(start,now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,end),now+duration);
@@ -452,7 +452,7 @@ function openAdminRoom(){
  if(!adminUnlocked){openSettings();toast('관리자 비밀번호를 입력해 주세요.');return;}
  sendLocalPresence();
  openModal('ADMIN LAB · LOCAL TEST MODE','관리자 실험실','60개 진화 형태를 저장 데이터에 영향을 주지 않고 시험할 수 있습니다.',
- '<div class="admin-warning">관리자 전용 테스트 화면 · 시험 전투의 보상과 진화 상태는 저장되지 않습니다.</div><div class="admin-section-head"><b>접속 현황</b><small>같은 브라우저에서 열린 ETERNIA 탭만 확인합니다.</small></div><div id="admin-session-list" class="admin-session-list"></div><div class="admin-section-head"><b>전체 진화 캐릭터 · 75종</b><small>원하는 단계의 캐릭터를 눌러 해당 외형과 전투 모션을 시험하세요.</small></div><div class="admin-form-grid">'+adminPartnerFormsHtml()+'</div><div class="notice">실제 전 세계 플레이어의 접속 현황은 온라인 서버가 연결된 뒤에만 볼 수 있습니다. 이 관리자실은 브라우저 내부 테스트 세션을 표시합니다.</div>');
+ '<div class="admin-warning">관리자 전용 테스트 화면 · 시험 전투의 보상과 진화 상태는 저장되지 않습니다.</div><div class="admin-section-head"><b>접속 현황</b><small>같은 브라우저에서 열린 ETERNIA 탭만 확인합니다.</small></div><div id="admin-session-list" class="admin-session-list"></div><div class="admin-section-head"><b>전체 진화 캐릭터 · 60종</b><small>원하는 단계의 캐릭터를 눌러 해당 외형과 전투 모션을 시험하세요.</small></div><div class="admin-form-grid">'+adminPartnerFormsHtml()+'</div><div class="notice">실제 전 세계 플레이어의 접속 현황은 온라인 서버가 연결된 뒤에만 볼 수 있습니다. 이 관리자실은 브라우저 내부 테스트 세션을 표시합니다.</div>');
  refreshAdminPresence();
 }
 function openSettings(){
@@ -521,7 +521,7 @@ function fireFighterAttack(attacker,target,side){
  attacker.attackReadyAt=practice.time+attacker.attackCooldown;
  attacker.attackFlash=.38;attacker.skillPose=.32;
  launchBattleProjectile(attacker,{x:target.x,y:target.y},attacker.element,attacker.attackDamage,side,side==='ally'?1.05:1.0,'partner');
- playSfx(attacker.element==='fire'?'fire':attacker.element==='water'?'water':attacker.element==='grass'?'grass':attacker.element==='lightning'?'lightning':'earth');
+ playSfx(attacker.element==='fire'?'fire':attacker.element==='water'?'water':attacker.element==='grass'?'grass':'earth');
 }
 function beginTimedMatch(){
  if(!practice||practice.ended)return;
@@ -757,7 +757,7 @@ function useCard(id,aim=null){
  const p=practice;if(!p||!p.active)return false;
  const card=CARDS.find(item=>item.id===id);if(!card||!p.hand.includes(id))return false;
  const remaining=cardCooldownRemaining(p.cardReadyAt[id],p.time);
- if(remaining>0){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
+ if(!isCooldownReady(p.cardReadyAt[id],p.time)){toast('스킬 쿨타임 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
  if(p.energy<card.cost){toast('에너지가 부족합니다.');return false;}
  const allyEffects=new Set(['summon','heal','shield','buff','dashStrike','regen']);
  const side=allyEffects.has(card.effect)?'ally':'enemy';
