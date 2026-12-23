@@ -29,7 +29,7 @@ test('controlled partner and CPU partner move and fight with persistent units an
   assert.match(game, /enemyHero:createBattleFighter/);
   assert.match(game, /hero\.x\+=joy\.x/);
   assert.match(game, /hero\.y\+=joy\.y/);
-  assert.match(game, /const all=\[\.\.\.p\.allyUnits,\.\.\.p\.enemyUnits\]/);
+  assert.match(game, /p\.allyUnits\.concat\(p\.enemyUnits\)/);
   assert.match(game, /applyBasicHit\(target,bolt\.damage,bolt\.element\)/);
   assert.match(game, /enemyTargetX/);
   assert.match(game, /launchBattleProjectile/);
