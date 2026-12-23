@@ -558,7 +558,7 @@ function startPractice(mode='cpu',override=null){
  const heroStage=mode==='admin'?Math.max(1,Math.min(5,override?.stage||1)):getProgress(partnerId).stage;
  const partner=getPartner(partnerId);
  const enemyElement=ADVANTAGE[partner.element]||'grass';
- const rivals=PARTNERS.filter(item=>item.element===enemyElement&&item.id!==partnerId);
+ const rivals=PARTNERS.filter(item=>item.id!==partnerId);
  const enemyPartner=rivals[Math.floor(Math.random()*Math.max(1,rivals.length))]||PARTNERS.find(item=>item.element===enemyElement)||PARTNERS[0];
  const enemyStage=heroStage;
  practice={
@@ -666,6 +666,13 @@ function useDuelMove(id,side='ally'){
  const fighter=side==='ally'?p.hero:p.enemyHero,target=side==='ally'?p.enemyHero:p.hero;
  const readyAt=side==='ally'?p.moveReadyAt:p.enemyMoveReadyAt;
  const move=duelMoveFor(id,fighter);if(!move)return false;
+ if(fighter.rootUntil>p.time){
+  if(side==='ally'){
+   p.turnBusy=true;const log=$('#battle-log');if(log)log.textContent=fighter.name+'이(가) 뿌리 속박에 걸려 행동할 수 없습니다.';
+   updatePracticeHud();setTimeout(()=>runCpuDuelTurn(),420);
+  }
+  return false;
+ }
  const remaining=getCooldownRemaining(readyAt[id],p.time);
  if(remaining>0){if(side==='ally')toast('기술 재사용까지 '+Math.ceil(remaining)+'초 남았습니다.');return false;}
  readyAt[id]=p.time+move.cooldown;
@@ -674,7 +681,7 @@ function useDuelMove(id,side='ally'){
   fighter.guardUntil=p.time+2;fighter.attackFlash=.25;fighter.skillPose=.3;
   addCombatEffect('guard',fighter.x,fighter.y,fighter.element,.18,.7);
   p.lastMove='guard';p.lastMoveSide=side;
-  if(side==='ally'){const log=$('#battle-log');if(log)log.textContent='방어 자세! 다음 공격의 피해를 크게 줄입니다.';}
+  const log=$('#battle-log');if(log)log.textContent=side==='ally'?'방어 자세! 다음 공격의 피해를 크게 줄입니다.':fighter.name+'이(가) 방어 자세를 취했습니다.';
  }else{
   const weapon=WEAPON_POOL.find(item=>item.name===state.equipped?.[fighter.partnerId]);
   const scale=1+((weapon?.bonus?.skillPower)||0);
@@ -706,6 +713,11 @@ function useDuelMove(id,side='ally'){
 }
 function runCpuDuelTurn(){
  const p=practice;if(!p||!p.active||p.ended)return;
+ if(p.enemyHero.rootUntil>p.time){
+  p.turn++;p.turnBusy=false;
+  const log=$('#battle-log');if(log)log.textContent=p.enemyHero.name+'이(가) 뿌리 속박에 묶여 이번 차례를 건너뜁니다.';
+  updatePracticeHud();return;
+ }
  const moves=getDuelMoves(getPartner(p.enemyHero.partnerId));
  const available=moves.filter(move=>getCooldownRemaining(p.enemyMoveReadyAt[move.id],p.time)<=0).map(move=>move.id);
  const choice=chooseCpuDuelMove(available,p.hero.hp/p.hero.maxHp,p.enemyHero.hp/p.enemyHero.maxHp);
