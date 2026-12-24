@@ -506,7 +506,7 @@ function updatePartner(unit,opponent,dt) {
         makeImpact(new THREE.Vector3(0,1.2,targetZ),colorOf(unit.element));
       }
     }else if(elapsed>=unit.blockedUntil){
-      const slowed=elapsed<unit.slowUntil?.52:1;
+      const slowed=elapsed < unit.slowUntil ? 0.52 : 1;
       const boosted=elapsed<unit.boostUntil?1.28:1;
       const speed=unit.config.id==='rockboar'?1.12:unit.config.id==='mossdeer'?1.16:0.92;
       setUnitZ(unit,unit.z+toward*speed*slowed*boosted*dt);
