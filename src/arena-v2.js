@@ -721,11 +721,11 @@ function resize() {
 function animate() {
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
-  if(started&&!paused) updateGame(dt);
-  else if(toastTimer>0){
+  if(toastTimer>0){
     toastTimer-=dt;
     if(toastTimer<=0) $('toast').classList.remove('show');
   }
+  if(started&&!paused) updateGame(dt);
   if(renderer&&scene&&camera) renderer.render(scene,camera);
 }
 function bindUI() {
