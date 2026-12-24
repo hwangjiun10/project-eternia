@@ -259,7 +259,7 @@ function loadPartnerSheet() {
     if(status)status.textContent='도감 원화 로딩 실패 · 기본 진화 이미지를 사용합니다.';
     console.warn('codex-sheet.avif를 불러오지 못했습니다. 기존 진화 SVG를 사용합니다.');
   };
-  image.src=new URL('../assets/partners/codex-sheet.avif?art=second-codex-v1',import.meta.url).href;
+  image.src=new URL('../codex-sheet.png?art=uploaded-second-codex',import.meta.url).href;
 }
 function createUnit(config,team,z,stage=1) {
   const root = new THREE.Group();
