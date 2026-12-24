@@ -1348,8 +1348,12 @@ function preloadReferenceSheet(){
   };
   setTimeout(processBatch,0);
  };
- sheet.onerror=()=>{partnerSheetFailed=true;reportRuntimeIssue('새 도감 이미지 파일을 불러오지 못했습니다. 네트워크를 확인하고 새로고침해 주세요.');};
- sheet.src=new URL('../assets/partners/reference-sheet.png?art=major-refresh',import.meta.url).href;
+ sheet.onerror=()=>{
+  console.warn('새 도감 이미지가 아직 assets/partners/codex-sheet.png에 없어 개별 진화 SVG를 사용합니다.');
+  partnerSheetFailed=false;partnerSheetReady=true;
+  preloadPartnerArt();queuePartnerArtRefresh();
+ };
+ sheet.src=new URL('../assets/partners/codex-sheet.png?art=second-codex',import.meta.url).href;
 }
 function preloadPartnerArt(){
  PARTNERS.forEach(partner=>{
