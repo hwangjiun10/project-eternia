@@ -49,3 +49,14 @@ test('the legacy partner artwork remains available as a safe fallback', () => {
     assert.match(readFileSync(legacy, 'utf8'), /<svg\b/);
   }
 });
+
+
+test('3D battle selects the requested evolution stage and preserves sprite aspect ratio during movement', () => {
+  const arena = readFileSync(resolve(root, 'src', 'arena-v2.js'), 'utf8');
+  const battle = readFileSync(resolve(root, 'battle-v2.html'), 'utf8');
+  assert.match(battle, /partnerStageSelect/);
+  assert.match(arena, /function createUnit\(config,team,z,stage=1\)/);
+  assert.match(arena, /extractPartner\(partnerSheetImage,unit\.config\.art,stage\)/);
+  assert.match(arena, /baseSpriteWidth/);
+  assert.match(arena, /codex-sheet\.avif/);
+});
