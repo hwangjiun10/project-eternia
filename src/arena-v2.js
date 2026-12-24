@@ -566,6 +566,11 @@ function resetMatch() {
 function startMatch() {
   resetMatch();
   started=true;
+  // The CPU must enter the arena too; otherwise the initial hidden unit never appears.
+  cpuEnergy-=ARENA_RULES.partnerRespawnCost;
+  enemyPartner.alive=true;
+  enemyPartner.hasBeenSummoned=true;
+  enemyPartner.group.visible=true;
   $('startPanel').classList.add('hidden');
   showToast('파트너 카드의 소환 버튼을 눌러 출전시키세요.');
   $('matchPhase').textContent='LIVE BATTLE';
@@ -1048,6 +1053,7 @@ function bindUI() {
     removeGroup(old.group);
     playerPartner=createUnit(old.config,'player',PARTNER_SPAWN_Z,old.stage);
     playerPartner.group.visible=true;
+    if(playerPartner.procedural3D)animateAshcat3D(playerPartner,0,false,0,0,false);
     $('partnerMini').textContent=old.config.icon;
     showToast(isRespawn?'파트너가 다시 전장에 합류했습니다.':'파트너가 전장에 출전했습니다.');
     updateUI(true);
