@@ -244,7 +244,7 @@ function createUnit(config,team,z) {
     hp:ARENA_RULES.partnerHealth,maxHp:ARENA_RULES.partnerHealth,
     alive:true,hasBeenSummoned:true,respawnAt:0,attackClock:.8,coreClock:1.2,
     shieldUntil:0,slowUntil:0,boostUntil:0,blockedUntil:0,
-    lastDamage:0
+    lastDamage:0,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7
   };
 }
 function setUnitZ(unit,z) {
@@ -494,33 +494,50 @@ function updatePartner(unit,opponent,dt) {
   const toward=unit.team==='player'?-1:1;
   unit.attackClock-=dt;
   unit.coreClock-=dt;
+  unit.attackPose=Math.max(0,(unit.attackPose||0)-dt);
   const distance=opponent.alive?Math.abs(unit.z-opponent.z):99;
   if(opponent.alive && distance<2.35){
+    unit.motion='attack';
     if(unit.attackClock<=0){
       const damage=unit.config.id==='magma'||unit.config.id==='claygolem'?138:155;
       const from=new THREE.Vector3(unit.group.position.x,1.35,unit.z+(unit.team==='player'?-1:1)*.3);
       launchProjectile(from,opponent,damage,colorOf(unit.element),unit.element,8.2);
       unit.attackClock=ARENA_RULES.partnerAttackInterval;
+      unit.attackPose=.46;
     }
   }else{
     const targetCore=unit.team==='player'?enemyCore:playerCore;
     const targetZ=targetCore.group.position.z;
     const distanceToCore=Math.abs(targetZ-unit.z);
     if(!opponent.alive && distanceToCore<1.85){
+      unit.motion='attack';
       if(unit.coreClock<=0){
         damageCore(targetCore,ARENA_RULES.partnerCoreDamage,unit.team);
         unit.coreClock=1.65;
+        unit.attackPose=.4;
         makeImpact(new THREE.Vector3(0,1.2,targetZ),colorOf(unit.element));
       }
     }else if(elapsed>=unit.blockedUntil){
+      unit.motion='walk';
       const slowed=elapsed < unit.slowUntil ? 0.52 : 1;
       const boosted=elapsed<unit.boostUntil?1.28:1;
       const speed=unit.config.id==='rockboar'?1.12:unit.config.id==='mossdeer'?1.16:0.92;
       setUnitZ(unit,unit.z+toward*speed*slowed*boosted*dt);
+    }else{
+      unit.motion='idle';
     }
   }
-  unit.group.position.x=Math.sin(elapsed*2.1+(unit.team==='player'?0:1.5))*.12;
-  if(unit.sprite.visible) unit.sprite.position.y=1.83+Math.sin(elapsed*4+(unit.team==='player'?0:1))*.07;
+  const gait=elapsed*8+(unit.phaseOffset||0);
+  const walk=unit.motion==='walk';
+  const pose=Math.min(1,(unit.attackPose||0)/.46);
+  unit.group.position.x=Math.sin(elapsed*2.1+(unit.team==='player'?0:1.5))*.12+(walk?Math.sin(gait)*.065:pose*(unit.team==='player'?.1:-.1));
+  if(unit.sprite.visible){
+    const bounce=walk?Math.abs(Math.sin(gait))*.16:Math.sin(elapsed*3+(unit.phaseOffset||0))*.045;
+    const squash=walk?Math.abs(Math.sin(gait))*.025:0;
+    unit.sprite.position.y=1.83+bounce+pose*.14;
+    unit.sprite.material.rotation=walk?Math.sin(gait)*.035:pose*(unit.team==='player'?.11:-.11);
+    unit.sprite.scale.set(3.2*(1+pose*.11),3.2*(1-squash-pose*.055),1);
+  }
   unit.aura.rotation.z+=dt*.7;
   if(elapsed<unit.shieldUntil) unit.aura.material.opacity=.95;
   else unit.aura.material.opacity=.58;
