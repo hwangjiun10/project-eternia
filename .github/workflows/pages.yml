@@ -18,6 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Blender for model export
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate Ashcat model
+        run: |
+          blender -b -t 2 -P tools/blender/ashcat.py --python-exit-code 1
+          test -s assets/models/ashcat.glb
+          rm -f assets/models/ashcat.blend assets/models/ashcat.blend1
       - uses: actions/configure-pages@v5
         with:
           enablement: true

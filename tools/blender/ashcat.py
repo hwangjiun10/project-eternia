@@ -54,12 +54,48 @@ for side in [-1,1]:
     ball('Eye',(side*.27,-.415,.14),(.12,.06,.09),eye,head)
     spike('Ear',(side*.32,0,.25),(side*.48,.02,.65),.17,fur,head)
     spike('Fang',(side*.19,-.49,-.23),(side*.19,-.5,-.42),.06,ivory,head)
+# Curved, tapered mane locks with a ridged cross section.
+def lock(name, start, end, width, material, parent):
+    a,b=Vector(start),Vector(end)
+    axis=(b-a).normalized()
+    side=axis.cross(Vector((0,1,0))).normalized()
+    if side.length < .1: side=Vector((1,0,0))
+    normal=axis.cross(side).normalized()
+    verts=[]; faces=[]; rings=9; sides=8
+    for j in range(rings):
+        t=j/(rings-1)
+        center=a.lerp(b,t)+Vector((0,.12*math.sin(math.pi*t),.08*math.sin(math.pi*t)))
+        w=width*(.35+.9*math.sin(math.pi*t))*(1-t)**.65+.003
+        for k in range(sides):
+            ang=2*math.pi*k/sides
+            verts.append(tuple(center+side*(w*math.cos(ang))+normal*(w*.48*math.sin(ang))))
+    for j in range(rings-1):
+        for k in range(sides):
+            n=j*sides+k; q=j*sides+(k+1)%sides
+            faces.append((n,q,q+sides,n+sides))
+    faces.extend([tuple(reversed(range(sides))),tuple((rings-1)*sides+k for k in range(sides))])
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata(verts,[],faces); mesh.update()
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    obj.parent=parent; obj.data.materials.append(material)
+    for poly in mesh.polygons: poly.use_smooth=True
+    return obj
 # Layered, swept mane blades.
 for i in range(22):
     a=2*math.pi*i/22
     x,z=math.cos(a),math.sin(a)
-    spike('Mane',(.34*x,.02,.31*z),(.76*x,.38,.76*z),.19,red,head)
-    spike('Mane highlight',(.36*x,-.08,.33*z),(.65*x,.17,.66*z),.105,bright,head)
+    lock('Mane',(.34*x,.02,.31*z),(.86*x,.48,.86*z),.23,red,head)
+    lock('Mane highlight',(.36*x,-.08,.33*z),(.72*x,.22,.72*z),.12,bright,head)
+# Join and voxel-remesh the torso and chest into a continuous surface.
+parts=[bpy.data.objects.get('Torso'),bpy.data.objects.get('Chest')]
+bpy.ops.object.select_all(action='DESELECT')
+for obj in parts: obj.select_set(True)
+bpy.context.view_layer.objects.active=parts[0]
+bpy.ops.object.join()
+torso=bpy.context.object; torso.name='Continuous torso'
+rem=torso.modifiers.new('Continuous surface','REMESH'); rem.mode='VOXEL'; rem.voxel_size=.055; rem.use_smooth_shade=True
+bpy.ops.object.modifier_apply(modifier=rem.name)
+sm=torso.modifiers.new('Surface polish','SMOOTH'); sm.iterations=3
+bpy.ops.object.modifier_apply(modifier=sm.name)
 # Hollow-looking volcanic back vents.
 for y in [-.24,.19,.59]:
     for side in [-1,1]:
