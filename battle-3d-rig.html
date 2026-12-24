@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#07121e">
+  <title>ETERNIA — 3D Rig v3</title>
+  <link rel="stylesheet" href="./battle-v2.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <div id="arena3d" aria-label="3D ETERNIA 전략 전투장"></div>
+    <div class="vignette"></div>
+
+    <header class="top-hud">
+      <div class="player-strip enemy-strip">
+        <div class="team-avatar enemy-avatar">CPU</div>
+        <div class="team-copy"><b id="enemyName">해양 군주</b><small>OPPONENT · <span id="enemyElement">물</span></small></div>
+        <div class="core-health"><div class="health-caption"><span>거점</span><b id="enemyCoreText">3200 / 3200</b></div><div class="health-track"><i id="enemyCoreBar"></i></div></div>
+      </div>
+      <div class="timer-box"><small>ARENA MATCH</small><strong id="matchTimer">3:00</strong><span id="matchPhase">BATTLE READY</span></div>
+      <div class="player-strip ally-strip">
+        <div class="team-avatar ally-avatar">YOU</div>
+        <div class="team-copy"><b id="playerName">잿냥이</b><small>YOUR PARTNER · <span id="playerElement">불</span></small></div>
+        <div class="core-health"><div class="health-caption"><span>거점</span><b id="playerCoreText">3200 / 3200</b></div><div class="health-track ally-track"><i id="playerCoreBar"></i></div></div>
+      </div>
+    </header>
+
+    <div class="arena-banner"><span class="banner-rune">✦</span><span id="arenaHint">파트너가 상대 거점을 향해 진격한다</span><span class="banner-rune">✦</span></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <section class="bottom-hud">
+      <div class="battle-status-row">
+        <div class="partner-status">
+          <div class="partner-mini" id="partnerMini">🔥</div>
+          <div class="partner-copy"><b id="partnerState">파트너 전투 중</b><small id="partnerHpText">체력 1850 / 1850</small></div>
+          <div class="partner-hp-track"><i id="partnerHpBar"></i></div>
+          <button id="partnerButton" class="summon-button" disabled>전장 배치</button>
+        </div>
+        <div class="energy-panel">
+          <div class="energy-label"><span>원소 에너지</span><b><span id="energyText">5</span><small> / 10</small></b></div>
+          <div class="energy-track"><i id="energyBar"></i></div>
+          <small id="energyNote">1.2초마다 +1</small>
+        </div>
+      </div>
+      <div class="hand-heading"><span>SUPPORT DECK</span><small id="handHint">카드를 선택해 전투에 개입하세요</small></div>
+      <div id="cardHand" class="card-hand"></div>
+      <div class="bottom-foot"><span>ETERNIA · 3D RIG V3</span><button id="pauseButton" class="quiet-button">일시정지</button><button id="restartButton" class="quiet-button">다시 시작</button></div>
+    </section>
+
+    <section id="startPanel" class="screen-panel">
+      <div class="panel-card start-card">
+        <div class="panel-mark">✧</div>
+        <div class="eyebrow">FOUR ELEMENTS · ONE ARENA</div>
+        <h1>ETERNIA</h1>
+        <p class="panel-subtitle">파트너를 지휘하고, 카드로 전장의 흐름을 바꾸세요.</p>
+        <label for="partnerSelect">나의 주력 파트너</label>
+        <select id="partnerSelect">
+          <option value="ashcat">🔥 불 · 잿냥이</option>
+          <option value="emberbird">🔥 불 · 화관조</option>
+          <option value="magma">🔥 불 · 용암갑수</option>
+          <option value="droplet">💧 물 · 물방울물범</option>
+          <option value="coralserpent">💧 물 · 산호뱀</option>
+          <option value="mistjelly">💧 물 · 안개해파리</option>
+          <option value="mossdeer">🌿 풀 · 이끼사슴</option>
+          <option value="flowerowl">🌿 풀 · 꽃부엉이</option>
+          <option value="mushroom">🌿 풀 · 버섯수호자</option>
+          <option value="rockboar">🪨 땅 · 바위멧돼지</option>
+          <option value="claygolem">🪨 땅 · 점토골렘</option>
+          <option value="crystalfox">🪨 땅 · 수정여우</option>
+        </select>
+        <label for="partnerStageSelect">파트너 진화 단계</label>
+        <select id="partnerStageSelect">
+          <option value="1">1단계 · 기본형</option>
+          <option value="2">2단계 · 성장형</option>
+          <option value="3">3단계 · 각성형</option>
+          <option value="4">4단계 · 상위형</option>
+          <option value="5">5단계 · 최종형</option>
+        </select>
+        <small id="artStatus">3D RIG V3 · 잿냥이 입체 모델</small>
+        <div class="start-rules"><span>3분 대전</span><span>8장 덱 · 4장 손패</span><span>7초 재소환</span></div>
+        <button id="startButton" class="primary-button">전투 시작</button>
+        <small class="prototype-note">CPU 연습전 · 전투 규칙과 그래픽을 검증하는 프로토타입</small>
+      </div>
+    </section>
+
+    <section id="endPanel" class="screen-panel hidden">
+      <div class="panel-card result-card">
+        <div class="eyebrow">ARENA RESULT</div>
+        <h2 id="resultTitle">승리</h2>
+        <p id="resultMessage">상대 거점을 파괴했습니다.</p>
+        <button id="rematchButton" class="primary-button">다시 전투</button>
+        <a href="./index.html" class="back-link">기존 로비로 돌아가기</a>
+      </div>
+    </section>
+
+    <div id="fatalError" class="fatal-error hidden">
+      3D 전장을 불러오지 못했습니다. 브라우저에서 WebGL을 지원하는지 확인해 주세요.
+    </div>
+  </main>
+  <script type="module" src="./src/arena-3d-rig-v3.js?v=rig-v3"></script>
+</body>
+</html>
