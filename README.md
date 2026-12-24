@@ -55,3 +55,10 @@
 - `docs/IMPLEMENTATION_STATUS.md`: 최신 구현 상태 및 검증 범위
 
 Node.js 22 이상에서 `npm run check`로 문법 및 자동 테스트를 실행합니다.
+
+
+## 새 카드 전략 전투 프로토타입
+- 전투 실험 페이지: https://hwangjiun10.github.io/project-eternia/battle-v2.html
+- 기존 RPG 화면과 별도 페이지로 구성되어 기존 게임의 저장 데이터와 화면 흐름을 덮어쓰지 않습니다.
+- Three.js 기반 세로형 3D 전장, 4원소 파트너, 자동 진격·교전, 카드 4장 순환, 에너지 운영, 거점 미사일, 7초 재소환 규칙을 시험합니다.
+- 현재 버전은 CPU 연습용 프로토타입이며 온라인 PvP와 완성형 3D 캐릭터 리깅은 아직 포함되지 않습니다.
