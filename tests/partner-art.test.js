@@ -52,6 +52,7 @@ test('the legacy partner artwork remains available as a safe fallback', () => {
 
 
 test('3D battle selects the requested evolution stage and preserves sprite aspect ratio during movement', () => {
+  assert.ok(existsSync(resolve(root, 'codex-sheet.png')), 'uploaded transparent codex art missing from repository root');
   const arena = readFileSync(resolve(root, 'src', 'arena-v2.js'), 'utf8');
   const battle = readFileSync(resolve(root, 'battle-v2.html'), 'utf8');
   assert.match(battle, /partnerStageSelect/);
