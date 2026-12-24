@@ -220,8 +220,9 @@ function createCore(team,z,element) {
 function applyPartnerSheet(unit) {
   if(!partnerSheetImage||!unit)return false;
   try{
-    const canvas=extractPartner(partnerSheetImage,unit.config.art,1);
-    if(!canvas)return false;
+    const stage=Math.max(1,Math.min(5,Number(unit.stage)||1));
+    const canvas=extractPartner(partnerSheetImage,unit.config.art,stage);
+    if(!canvas||!canvas.width||!canvas.height)return false;
     const texture=new THREE.CanvasTexture(canvas);
     texture.colorSpace=THREE.SRGBColorSpace;
     texture.generateMipmaps=true;
@@ -229,10 +230,12 @@ function applyPartnerSheet(unit) {
     texture.magFilter=THREE.LinearFilter;
     unit.sprite.material.map=texture;
     unit.sprite.material.needsUpdate=true;
-    const aspect=canvas.width/Math.max(1,canvas.height);
-    const height=4.35;
-    unit.sprite.scale.set(THREE.MathUtils.clamp(height*aspect,2.8,5.8),height,1);
+    const height=4.6;
+    unit.baseSpriteHeight=height;
+    unit.baseSpriteWidth=THREE.MathUtils.clamp(height*canvas.width/Math.max(1,canvas.height),2.8,6.2);
+    unit.sprite.scale.set(unit.baseSpriteWidth,height,1);
     unit.sprite.position.y=2.35;
+    unit.sprite.frustumCulled=false;
     unit.sprite.visible=true;
     unit.fallback.visible=false;
     unit.usingCodexSheet=true;
@@ -243,35 +246,22 @@ function applyPartnerSheet(unit) {
   }
 }
 function loadPartnerSheet() {
-  const input=$('partnerArtFile');
-  function useImage(src) {
-    const image=new Image();
-    image.onload=()=>{
-      partnerSheetImage=image;
-      [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
-      $('artStatus').textContent='선택한 도감 이미지 적용됨';
-    };
-    image.onerror=()=>{$('artStatus').textContent='이미지를 읽지 못했습니다. 다시 선택해 주세요.';};
-    image.src=src;
-  }
-  input.addEventListener('change',()=>{
-    const file=input.files && input.files[0];
-    if(!file)return;
-    const url=URL.createObjectURL(file);
-    const image=new Image();
-    image.onload=()=>{
-      partnerSheetImage=image;
-      [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
-      $('artStatus').textContent='선택한 도감 이미지 적용됨';
-      URL.revokeObjectURL(url);
-    };
-    image.onerror=()=>{URL.revokeObjectURL(url);$('artStatus').textContent='이미지 읽기 실패';};
-    image.src=url;
-  });
-  // The optional bundled sheet is used when present; otherwise retain the SVG fallback.
-  useImage('./assets/partners/codex-sheet.png?art=second-codex');
+  const image=new Image();
+  image.decoding='async';
+  image.onload=()=>{
+    partnerSheetImage=image;
+    [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
+    const status=$('artStatus');
+    if(status)status.textContent='60개 파트너 원화 로딩 완료';
+  };
+  image.onerror=()=>{
+    const status=$('artStatus');
+    if(status)status.textContent='도감 원화 로딩 실패 · 기본 진화 이미지를 사용합니다.';
+    console.warn('codex-sheet.avif를 불러오지 못했습니다. 기존 진화 SVG를 사용합니다.');
+  };
+  image.src=new URL('../assets/partners/codex-sheet.avif?art=second-codex-v1',import.meta.url).href;
 }
-function createUnit(config,team,z) {
+function createUnit(config,team,z,stage=1) {
   const root = new THREE.Group();
   root.position.set(team==='player'?-0.45:0.45,0,z);
   root.visible=true;
@@ -286,11 +276,12 @@ function createUnit(config,team,z) {
   const spriteMaterial = new THREE.SpriteMaterial({transparent:true,depthWrite:false,opacity:1});
   const sprite = new THREE.Sprite(spriteMaterial);
   sprite.position.y=2.35;
-  sprite.scale.set(4.35,4.35,1);
+  sprite.scale.set(4.6,4.6,1);
+  sprite.frustumCulled=false;
   sprite.visible=false;
   root.add(sprite);
   const unit={
-    config,team,element:config.element,group:root,sprite,aura,fallback,
+    config,team,stage:Math.max(1,Math.min(5,Number(stage)||1)),element:config.element,group:root,sprite,aura,fallback,baseSpriteHeight:4.6,baseSpriteWidth:4.6,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7,
     x:root.position.x,z:root.position.z,
     hp:ARENA_RULES.partnerHealth,maxHp:ARENA_RULES.partnerHealth,
     alive:true,hasBeenSummoned:true,respawnAt:0,attackClock:.8,coreClock:1.2,
@@ -298,14 +289,16 @@ function createUnit(config,team,z) {
     lastDamage:0,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7,
     usingCodexSheet:false
   };
-  textureLoader.load('./assets/partners/evolutions/'+config.art+'-stage-1.svg',texture=>{
+  textureLoader.load(new URL('../assets/partners/evolutions/'+config.art+'-stage-'+unit.stage+'.svg',import.meta.url).href,texture=>{
     if(unit.usingCodexSheet)return;
     texture.colorSpace=THREE.SRGBColorSpace;
     sprite.material.map=texture;
     sprite.material.needsUpdate=true;
     sprite.visible=true;
     fallback.visible=false;
-    sprite.scale.set(4.35,4.35,1);
+    const height=4.6;unit.baseSpriteHeight=height;
+    unit.baseSpriteWidth=THREE.MathUtils.clamp(height*texture.image.width/Math.max(1,texture.image.height),2.8,6.2);
+    sprite.scale.set(unit.baseSpriteWidth,height,1);
     sprite.position.y=2.35;
   },undefined,()=>{fallback.visible=true;});
   applyPartnerSheet(unit);
@@ -332,8 +325,9 @@ function resetMatch() {
   supports=[]; projectiles=[]; barriers=[];
   const playerConfig=partnerById($('partnerSelect').value);
   const enemyConfig=enemyFor(playerConfig);
-  playerPartner=createUnit(playerConfig,'player',PARTNER_SPAWN_Z);
-  enemyPartner=createUnit(enemyConfig,'enemy',-PARTNER_SPAWN_Z);
+  const selectedStage=Math.max(1,Math.min(5,Number($('partnerStageSelect')?.value)||1));
+  playerPartner=createUnit(playerConfig,'player',PARTNER_SPAWN_Z,selectedStage);
+  enemyPartner=createUnit(enemyConfig,'enemy',-PARTNER_SPAWN_Z,selectedStage);
   for(const unit of [playerPartner,enemyPartner]){
     unit.alive=false;
     unit.hasBeenSummoned=false;
@@ -554,58 +548,54 @@ function cpuPlay() {
   }
 }
 function updatePartner(unit,opponent,dt) {
-  if(!unit.alive) return;
+  if(!unit.alive)return;
   unit.group.visible=true;
   const toward=unit.team==='player'?-1:1;
-  unit.attackClock-=dt;
-  unit.coreClock-=dt;
+  unit.attackClock-=dt;unit.coreClock-=dt;
   unit.attackPose=Math.max(0,(unit.attackPose||0)-dt);
   const distance=opponent.alive?Math.abs(unit.z-opponent.z):99;
-  if(opponent.alive && distance<2.35){
+  if(opponent.alive&&distance<2.35){
     unit.motion='attack';
     if(unit.attackClock<=0){
       const damage=unit.config.id==='magma'||unit.config.id==='claygolem'?138:155;
       const from=new THREE.Vector3(unit.group.position.x,1.35,unit.z+(unit.team==='player'?-1:1)*.3);
       launchProjectile(from,opponent,damage,colorOf(unit.element),unit.element,8.2);
       unit.attackClock=ARENA_RULES.partnerAttackInterval;
-      unit.attackPose=.46;
+      unit.attackPose=.52;
     }
   }else{
     const targetCore=unit.team==='player'?enemyCore:playerCore;
-    const targetZ=targetCore.group.position.z;
-    const distanceToCore=Math.abs(targetZ-unit.z);
-    if(!opponent.alive && distanceToCore<1.85){
+    const distanceToCore=Math.abs(targetCore.group.position.z-unit.z);
+    if(!opponent.alive&&distanceToCore<1.85){
       unit.motion='attack';
       if(unit.coreClock<=0){
         damageCore(targetCore,ARENA_RULES.partnerCoreDamage,unit.team);
-        unit.coreClock=1.65;
-        unit.attackPose=.4;
-        makeImpact(new THREE.Vector3(0,1.2,targetZ),colorOf(unit.element));
+        unit.coreClock=1.65;unit.attackPose=.46;
+        makeImpact(new THREE.Vector3(0,1.2,targetCore.group.position.z),colorOf(unit.element));
       }
     }else if(elapsed>=unit.blockedUntil){
       unit.motion='walk';
-      const slowed=elapsed < unit.slowUntil ? 0.52 : 1;
+      const slowed=elapsed<unit.slowUntil?.52:1;
       const boosted=elapsed<unit.boostUntil?1.28:1;
-      const speed=unit.config.id==='rockboar'?1.12:unit.config.id==='mossdeer'?1.16:0.92;
+      const speed=unit.config.id==='rockboar'?1.12:unit.config.id==='mossdeer'?1.16:.92;
       setUnitZ(unit,unit.z+toward*speed*slowed*boosted*dt);
-    }else{
-      unit.motion='idle';
-    }
+    }else unit.motion='idle';
   }
-  const gait=elapsed*8+(unit.phaseOffset||0);
-  const walk=unit.motion==='walk';
-  const pose=Math.min(1,(unit.attackPose||0)/.46);
-  unit.group.position.x=Math.sin(elapsed*2.1+(unit.team==='player'?0:1.5))*.12+(walk?Math.sin(gait)*.065:pose*(unit.team==='player'?.1:-.1));
+  const gait=elapsed*9+(unit.phaseOffset||0),walking=unit.motion==='walk';
+  const attack=Math.min(1,(unit.attackPose||0)/.52);
+  const hit=elapsed-(unit.lastDamage||-99)<.2;
+  unit.group.position.x=Math.sin(elapsed*2.1+(unit.team==='player'?0:1.5))*.12+(walking?Math.sin(gait)*.085:attack*(unit.team==='player'?.14:-.14));
+  unit.group.scale.set(1,hit?.9:1,hit?1.08:1);
   if(unit.sprite.visible){
-    const bounce=walk?Math.abs(Math.sin(gait))*.16:Math.sin(elapsed*3+(unit.phaseOffset||0))*.045;
-    const squash=walk?Math.abs(Math.sin(gait))*.025:0;
-    unit.sprite.position.y=1.83+bounce+pose*.14;
-    unit.sprite.material.rotation=walk?Math.sin(gait)*.035:pose*(unit.team==='player'?.11:-.11);
-    unit.sprite.scale.set(3.2*(1+pose*.11),3.2*(1-squash-pose*.055),1);
+    const baseH=unit.baseSpriteHeight||4.6,baseW=unit.baseSpriteWidth||4.6;
+    const bounce=walking?Math.abs(Math.sin(gait))*.24:Math.sin(elapsed*3+(unit.phaseOffset||0))*.055;
+    const squash=walking?Math.abs(Math.sin(gait))*.04:0;
+    unit.sprite.position.y=2.35+bounce+attack*.2;
+    unit.sprite.material.rotation=walking?Math.sin(gait)*.05:attack*(unit.team==='player'?.17:-.17);
+    unit.sprite.scale.set(baseW*(1+attack*.13+(hit?.04:0)),baseH*(1-squash-attack*.07-(hit?.08:0)),1);
   }
   unit.aura.rotation.z+=dt*.7;
-  if(elapsed<unit.shieldUntil) unit.aura.material.opacity=.95;
-  else unit.aura.material.opacity=.58;
+  unit.aura.material.opacity=elapsed<unit.shieldUntil?.95:.58;
 }
 function updateSupports(dt) {
   for(let i=supports.length-1;i>=0;i--){
@@ -655,7 +645,7 @@ function updateRespawns() {
     cpuEnergy-=ARENA_RULES.partnerRespawnCost;
     const old=enemyPartner;
     removeGroup(old.group);
-    enemyPartner=createUnit(old.config,'enemy',-PARTNER_SPAWN_Z);
+    enemyPartner=createUnit(old.config,'enemy',-PARTNER_SPAWN_Z,old.stage);
     showToast('상대 파트너가 재소환되었습니다.');
   }
 }
@@ -847,7 +837,7 @@ function bindUI() {
     const old=playerPartner;
     const isRespawn=old.hasBeenSummoned;
     removeGroup(old.group);
-    playerPartner=createUnit(old.config,'player',PARTNER_SPAWN_Z);
+    playerPartner=createUnit(old.config,'player',PARTNER_SPAWN_Z,old.stage);
     playerPartner.group.visible=true;
     $('partnerMini').textContent=old.config.icon;
     showToast(isRespawn?'파트너가 다시 전장에 합류했습니다.':'파트너가 전장에 출전했습니다.');
