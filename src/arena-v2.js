@@ -243,16 +243,33 @@ function applyPartnerSheet(unit) {
   }
 }
 function loadPartnerSheet() {
-  const image=new Image();
-  image.decoding='async';
-  image.onload=()=>{
-    partnerSheetImage=image;
-    [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
-  };
-  image.onerror=()=>{
-    console.warn('assets/partners/codex-sheet.png를 찾을 수 없어 기존 개별 캐릭터 그림을 사용합니다.');
-  };
-  image.src='./assets/partners/codex-sheet.png?art=second-codex';
+  const input=$('partnerArtFile');
+  function useImage(src) {
+    const image=new Image();
+    image.onload=()=>{
+      partnerSheetImage=image;
+      [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
+      $('artStatus').textContent='선택한 도감 이미지 적용됨';
+    };
+    image.onerror=()=>{$('artStatus').textContent='이미지를 읽지 못했습니다. 다시 선택해 주세요.';};
+    image.src=src;
+  }
+  input.addEventListener('change',()=>{
+    const file=input.files && input.files[0];
+    if(!file)return;
+    const url=URL.createObjectURL(file);
+    const image=new Image();
+    image.onload=()=>{
+      partnerSheetImage=image;
+      [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
+      $('artStatus').textContent='선택한 도감 이미지 적용됨';
+      URL.revokeObjectURL(url);
+    };
+    image.onerror=()=>{URL.revokeObjectURL(url);$('artStatus').textContent='이미지 읽기 실패';};
+    image.src=url;
+  });
+  // The optional bundled sheet is used when present; otherwise retain the SVG fallback.
+  useImage('./assets/partners/codex-sheet.png?art=second-codex');
 }
 function createUnit(config,team,z) {
   const root = new THREE.Group();
