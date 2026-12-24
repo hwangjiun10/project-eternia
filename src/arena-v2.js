@@ -242,7 +242,7 @@ function createUnit(config,team,z) {
     config,team,element:config.element,group:root,sprite,aura,
     x:root.position.x,z:root.position.z,
     hp:ARENA_RULES.partnerHealth,maxHp:ARENA_RULES.partnerHealth,
-    alive:true,respawnAt:0,attackClock:.8,coreClock:1.2,
+    alive:true,hasBeenSummoned:true,respawnAt:0,attackClock:.8,coreClock:1.2,
     shieldUntil:0,slowUntil:0,boostUntil:0,blockedUntil:0,
     lastDamage:0
   };
@@ -270,6 +270,12 @@ function resetMatch() {
   const enemyConfig=enemyFor(playerConfig);
   playerPartner=createUnit(playerConfig,'player',7.5);
   enemyPartner=createUnit(enemyConfig,'enemy',-7.5);
+  for(const unit of [playerPartner,enemyPartner]){
+    unit.alive=false;
+    unit.hasBeenSummoned=false;
+    unit.group.visible=false;
+    unit.respawnAt=0;
+  }
   setCoreElement(playerCore,playerConfig.element);
   setCoreElement(enemyCore,enemyConfig.element);
   playerCore.hp=playerCore.maxHp=ARENA_RULES.coreHealth;
@@ -296,8 +302,9 @@ function startMatch() {
   resetMatch();
   started=true;
   $('startPanel').classList.add('hidden');
-  showToast('파트너가 진격을 시작했습니다!');
+  showToast('파트너 카드의 소환 버튼을 눌러 출전시키세요.');
   $('matchPhase').textContent='LIVE BATTLE';
+  updateUI(true);
 }
 function partnerDeath(unit) {
   if(!unit.alive) return;
@@ -540,7 +547,7 @@ function updateSupports(dt) {
   }
 }
 function updateBaseMissiles(core,ownPartner,targetPartner,dt) {
-  if(ownPartner.alive || !targetPartner.alive) {core.missileClock=1.2;return;}
+  if(!ownPartner.hasBeenSummoned || ownPartner.alive || !targetPartner.alive) {core.missileClock=1.2;return;}
   core.missileClock-=dt;
   if(core.missileClock<=0){
     const from=new THREE.Vector3(core.group.position.x,2.25,core.group.position.z);
@@ -662,17 +669,23 @@ function updateUI(force) {
   $('energyText').textContent=String(Math.floor(playerEnergy));
   $('energyBar').style.width=(playerEnergy/ARENA_RULES.maxEnergy*100)+'%';
   if(playerPartner){
-    $('partnerHpText').textContent=playerPartner.alive?'체력 '+Math.ceil(playerPartner.hp)+' / '+playerPartner.maxHp:'전투 불능';
+    $('partnerHpText').textContent=playerPartner.alive?'체력 '+Math.ceil(playerPartner.hp)+' / '+playerPartner.maxHp:(playerPartner.hasBeenSummoned?'전투 불능':'아직 소환하지 않음');
     $('partnerHpBar').style.width=(playerPartner.alive?playerPartner.hp/playerPartner.maxHp*100:0)+'%';
     const button=$('partnerButton');
     if(playerPartner.alive){
-      $('partnerState').textContent='파트너 전투 중';
-      button.disabled=true;button.textContent='전장 배치';
+      $('partnerState').textContent='파트너 진격 중';
+      button.disabled=true;button.textContent='전장 진격 중';
     }else{
       const wait=Math.max(0,playerPartner.respawnAt-elapsed);
       if(wait>0){$('partnerState').textContent='재소환 대기';button.disabled=true;button.textContent='재소환 '+Math.ceil(wait)+'초';}
-      else if(playerEnergy<ARENA_RULES.partnerRespawnCost){$('partnerState').textContent='재소환 에너지 부족';button.disabled=true;button.textContent='에너지 5 필요';}
-      else{$('partnerState').textContent='재소환 가능';button.disabled=!started;button.textContent='파트너 재소환 · 5';}
+      else if(playerEnergy<ARENA_RULES.partnerRespawnCost){
+        $('partnerState').textContent=playerPartner.hasBeenSummoned?'재소환 에너지 부족':'소환 에너지 부족';
+        button.disabled=true;button.textContent='에너지 5 필요';
+      }else{
+        $('partnerState').textContent=playerPartner.hasBeenSummoned?'재소환 가능':'파트너 출전 대기';
+        button.disabled=!started;
+        button.textContent=playerPartner.hasBeenSummoned?'파트너 재소환 · 5':'파트너 소환 · 5';
+      }
     }
   }
   $('energyNote').textContent=timeLeft<=60&&!overtime?'후반 에너지 회복 증가':'1.2초마다 +1';
@@ -750,10 +763,11 @@ function bindUI() {
     }
     playerEnergy-=ARENA_RULES.partnerRespawnCost;
     const old=playerPartner;
+    const isRespawn=old.hasBeenSummoned;
     removeGroup(old.group);
     playerPartner=createUnit(old.config,'player',7.5);
     $('partnerMini').textContent=old.config.icon;
-    showToast('파트너가 다시 전장에 합류했습니다.');
+    showToast(isRespawn?'파트너가 다시 전장에 합류했습니다.':'파트너가 전장에 출전했습니다.');
     updateUI(true);
   });
   $('arena3d').addEventListener('pointerdown',onArenaPointer);
