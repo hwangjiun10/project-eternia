@@ -248,9 +248,10 @@ function openCodex(){
 }
 function openCodexDetail(id){
  const p=getPartner(id),owned=state.owned.includes(id),pr=owned?getProgress(id):{stage:0,level:0,xp:0,bond:0},el=getElement(id);
- const stageRows=p.forms.map((name,i)=>'<div class="evo-step '+(owned&&i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><div class="evo-name">'+name+'</div><div class="muted" style="margin-top:6px">'+p.looks[i]+'</div></div>').join('');
+ const shownStage=owned?pr.stage:1;
+ const stageRows=p.forms.map((name,i)=>'<div class="evo-step '+(owned&&i+1===pr.stage?'current':'')+'"><div class="evo-num">STAGE '+(i+1)+'</div><canvas class="partner-preview evo-preview" data-partner="'+id+'" data-stage="'+(i+1)+'" data-motion="idle" width="112" height="88" aria-label="'+name+' 미리보기"></canvas><div class="evo-name">'+name+'</div><div class="muted" style="margin-top:6px">'+p.looks[i]+'</div></div>').join('');
  openModal('BESTIARY ENTRY · '+el.name,p.species,el.name+' 속성 · '+p.rarity+' · '+p.role,
- '<div class="detail-layout"><div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+(owned?pr.stage:1)+'" width="400" height="280"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 파트너 카드를 획득해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
+ '<div class="detail-layout"><div><div class="codex-motion-label">파트너 동작 미리보기</div><div class="codex-motion-controls" role="group" aria-label="파트너 동작 선택"><button class="btn ghost codex-motion-btn" data-action="codex-motion" data-motion="idle" aria-pressed="false">대기</button><button class="btn codex-motion-btn active" data-action="codex-motion" data-motion="walk" aria-pressed="true">걷기</button><button class="btn ghost codex-motion-btn" data-action="codex-motion" data-motion="attack" aria-pressed="false">공격</button></div><div class="hero-art" style="--glow:'+el.color+'55"><canvas class="partner-preview hero-preview" data-partner="'+id+'" data-stage="'+shownStage+'" data-motion="walk" width="400" height="280" aria-label="'+p.species+' 동작 미리보기"></canvas></div><div class="notice">'+p.lore+'</div><div class="muted">'+(owned?'보유 중 · Lv.'+pr.level+' · 현재 '+pr.stage+'단계':'아직 발견하지 못한 종족입니다. 해당 속성 파트너 카드를 획득해 보세요.')+'</div></div><div><div class="muted" style="margin-bottom:10px">5단계 진화 도감 · 각 단계의 모습</div><div class="evo-row">'+stageRows+'</div><div class="skill-list" style="margin-top:14px"><div class="skill"><b>전투 역할</b><p>'+p.role+'</p></div><div class="skill"><b>고유 무기</b><p>'+p.weapon+'</p></div><div class="skill"><b>패시브</b><p>'+p.passive+'</p></div><div class="skill"><b>일반 공격</b><p>'+p.basicAttack+'</p></div><div class="skill"><b>액티브 스킬</b><p>'+p.activeSkill+'</p></div><div class="skill"><b>궁극기</b><p>'+p.ultimate+'</p></div></div><div class="inline-row" style="margin-top:14px"><button class="btn ghost" data-action="codex">도감으로</button>'+(owned?'<button class="btn" data-action="partner-detail" data-id="'+id+'">파트너 카드</button>':'')+'</div></div></div>');
 }
 function openEvolution(){
  const id=state.active,p=getPartner(),pr=getProgress(),el=getElement();
@@ -818,16 +819,18 @@ function drawPartnerOrnaments(id,stage,el,phase){
  }
  ctx.restore();
 }
-function renderPartnerPreviews(root=document){
+function renderPartnerPreviews(root=document,phase=worldTime){
+ if(!root||!root.querySelectorAll)return;
  const nodes=root.querySelectorAll('canvas.partner-preview'),oldCtx=ctx;
  const ratio=Math.min(window.devicePixelRatio||1,1.5);
  for(const node of nodes){
   const id=node.dataset.partner;
   if(!PARTNERS.some(p=>p.id===id))continue;
   const rect=node.getBoundingClientRect();
-  const w=Math.max(1,Math.round((rect.width||Number(node.width)||140)*ratio));
-  const h=Math.max(1,Math.round((rect.height||Number(node.height)||100)*ratio));
-  node.width=w;node.height=h;
+  if(!rect.width||!rect.height)continue;
+  const w=Math.max(1,Math.round(rect.width*ratio));
+  const h=Math.max(1,Math.round(rect.height*ratio));
+  if(node.width!==w||node.height!==h){node.width=w;node.height=h;}
   const preview=node.getContext('2d');if(!preview)continue;
   try{
    ctx=preview;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w/ratio,h/ratio);
@@ -837,7 +840,7 @@ function renderPartnerPreviews(root=document){
    ctx.fillStyle=glow;ctx.fillRect(0,0,cw,ch);
    const stage=Math.max(1,Math.min(5,Number(node.dataset.stage)||state.progress[id]?.stage||1));
    const spriteScale=Math.min(1.0,Math.max(.30,Math.min(cw/180,ch/195)*.92));
-   drawCreature(id,stage,cw*.5,ch*.58,spriteScale,0);
+   drawCreature(id,stage,cw*.5,ch*.58,spriteScale,phase,node.dataset.motion||'idle');
   }finally{ctx=oldCtx;}
  }
 }
@@ -899,9 +902,14 @@ function drawEvolutionSilhouette(id,stage,el,phase,front=false){
  }
  ctx.restore();
 }
-function drawCreature(id,stage,x,y,scale,phase,walking=false){
+function drawCreature(id,stage,x,y,scale,phase,motion='idle'){
  const p=getPartner(id),el=getElement(id),co=el.color,st=el.deep;
- ctx.save();ctx.translate(x,y+Math.sin(phase*(walking?9:3.2))*(walking?1.5:2));ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
+ const mode=typeof motion==='boolean'?(motion?'walk':'idle'):(motion||'idle');
+ const walking=mode==='walk',attacking=mode==='attack';
+ const attackPulse=attacking?Math.pow(Math.max(0,Math.sin(phase*4.6)),6):0;
+ const bob=walking?Math.abs(Math.sin(phase*8))*3.2:Math.sin(phase*2.5)*1.7;
+ const drift=walking?Math.sin(phase*4)*2.2:attacking?attackPulse*8:0;
+ ctx.save();ctx.translate(x+drift,y+bob-(attacking?attackPulse*1.5:0));ctx.rotate(walking?Math.sin(phase*8)*.035:attacking?-attackPulse*.12:Math.sin(phase*1.4)*.008);ctx.scale(scale*(1+(stage-1)*.075),scale*(1+(stage-1)*.075));
  const sprite=PARTNER_ART[id+'-'+stage]||PARTNER_ART[id+'-1']||PARTNER_ART[id];
  if(sprite&&(sprite.getContext||(sprite.complete&&sprite.naturalWidth>0))){
   if(walking)ctx.rotate(Math.sin(phase*1.5)*.035);
@@ -918,6 +926,20 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
   if(stage>=4){
    ctx.save();ctx.globalAlpha=.12+Math.sin(phase*2)*.04;ctx.strokeStyle=co;ctx.lineWidth=1.8;
    ctx.beginPath();ctx.ellipse(0,0,57,67,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if(walking){
+   ctx.save();ctx.globalAlpha=.28;ctx.fillStyle=co;
+   const step=Math.sin(phase*8);
+   ellipse(ctx,-22+step*5,54,5,2,'#dceeff55');
+   ellipse(ctx,22-step*5,54,5,2,'#dceeff55');
+   ctx.restore();
+  }
+  if(attacking){
+   ctx.save();ctx.globalAlpha=.22+attackPulse*.72;ctx.strokeStyle=co;ctx.lineWidth=5;ctx.lineCap='round';ctx.shadowColor=co;ctx.shadowBlur=18;
+   ctx.beginPath();ctx.arc(54,-17,31,-1.2,.62);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(28,-39);ctx.lineTo(69,-8);ctx.lineTo(80,-24);ctx.stroke();
+   drawSpark(ctx,66+attackPulse*12,-36,5+attackPulse*3,'#fff3ba');
+   ctx.restore();
   }
   ctx.restore();return;
  }
@@ -1031,10 +1053,14 @@ function drawCreature(id,stage,x,y,scale,phase,walking=false){
   ellipse(ctx,0,0,22,20,co,st,2);eye(-7,-3);eye(7,-3);
  }
  if(walking){
-  const stride=Math.sin(phase*1.5)*5;
+  const stride=Math.sin(phase*8)*6;
   ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle=st;
   ctx.beginPath();ctx.moveTo(-12,19);ctx.lineTo(-12+stride,31);ctx.moveTo(12,19);ctx.lineTo(12-stride,31);ctx.stroke();
   ctx.strokeStyle=co;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12+stride,31);ctx.lineTo(-17+stride,32);ctx.moveTo(12-stride,31);ctx.lineTo(17-stride,32);ctx.stroke();
+ }
+ if(attacking){
+  ctx.save();ctx.globalAlpha=.2+attackPulse*.75;ctx.strokeStyle=co;ctx.lineWidth=5;ctx.shadowColor=co;ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(48,-14,29,-1.15,.7);ctx.stroke();drawSpark(ctx,64+attackPulse*12,-34,6,'#fff2b7');ctx.restore();
  }
  drawPartnerOrnaments(id,stage,el,phase);
  ctx.shadowBlur=0;
@@ -1117,7 +1143,7 @@ function drawBattleScene(w,h,time,p){
   ctx.save();ctx.translate(x+(fighter.attackFlash>0?(side==='ally'?1:-1)*Math.sin(time*30)*11:0),y);
   if(side==='enemy')ctx.scale(-1,1);
   if(fighter.hitFlash>0){ctx.globalAlpha=.45;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,55,65,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-  drawCreature(fighter.partnerId,fighter.stage,0,0,side==='ally'?1.02:1.05,fighter.walkPhase||time,false);
+  drawCreature(fighter.partnerId,fighter.stage,0,0,side==='ally'?1.02:1.05,fighter.walkPhase||time,fighter.attackFlash>0?'attack':'idle');
   if(fighter.attackFlash>0){ctx.strokeStyle=el.color;ctx.lineWidth=5;ctx.shadowColor=el.color;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(0,0,67,-.8,.8);ctx.stroke();}
   ctx.restore();
   ctx.save();ctx.textAlign='center';ctx.font='900 12px system-ui';ctx.fillStyle='#f5fbff';ctx.shadowColor='#020913';ctx.shadowBlur=8;ctx.fillText(fighter.name,x,y+89);ctx.font='800 9px system-ui';ctx.fillStyle=el.color;ctx.fillText(el.name+' 속성',x,y+103);ctx.restore();
@@ -1164,6 +1190,8 @@ function drawWorld(ms){
   else if(practice)drawBattleScene(w,h,worldTime,practice);
   else{ctx.fillStyle='#081323';ctx.fillRect(0,0,w,h);}
  }
+ if(!modalRoot.classList.contains('hidden'))renderPartnerPreviews(modalBody,worldTime);
+ else if(!$('#title-screen').classList.contains('hidden'))renderPartnerPreviews(document,worldTime);
  requestAnimationFrame(drawWorld);
 }
 function modalPracticeBlocked(){return practice&&practice.active;}
@@ -1245,6 +1273,14 @@ document.addEventListener('click',e=>{
  else if(a==='partner-detail')partnerDetail(id);
  else if(a==='codex')openCodex();
  else if(a==='codex-detail')openCodexDetail(id);
+ else if(a==='codex-motion'){
+  const canvas=modalBody.querySelector('.hero-preview');
+  const motion=btn.dataset.motion||'idle';
+  if(canvas)canvas.dataset.motion=motion;
+  modalBody.querySelectorAll('[data-action="codex-motion"]').forEach(node=>{
+   const active=node===btn;node.classList.toggle('active',active);node.classList.toggle('ghost',!active);node.setAttribute('aria-pressed',String(active));
+  });
+ }
  else if(a==='choose-active'){if(!state.owned.includes(id))return;state.active=id;save();updateHud();closeModal();toast(getPartner().forms[getProgress().stage-1]+'가 대표 파트너가 되었습니다.');}
  else if(a==='evolve')openEvolution();
  else if(a==='evolve-now')evolveNow();
