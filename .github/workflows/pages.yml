@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender for model export
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy python3-requests
       - name: Generate Ashcat model
         run: |
           blender -b -t 2 -P tools/blender/ashcat.py --python-exit-code 1
