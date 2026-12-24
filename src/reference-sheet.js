@@ -1,15 +1,21 @@
-// Four-element reference sheet: native PNG size 1536 x 838.
+// Second user-provided ETHERNIA codex sheet: 1536 x 1024.
+// Each row contains five forms, ordered from stage 1 (left) to stage 5 (right).
 const rows={
- ashcat:[0,0,742,159],emberbird:[0,175,742,280],magma:[0,295,742,398],
- droplet:[780,0,1536,159],coralserpent:[780,175,1536,280],mistjelly:[780,292,1536,397],
- mossdeer:[0,425,742,570],flowerowl:[0,555,742,685],mushroom:[0,680,742,814],
- rockboar:[780,430,1536,553],claygolem:[780,550,1536,690],crystalfox:[780,680,1536,812]
+ ashcat:[0,0,768,170],emberbird:[0,170,768,335],magma:[0,335,768,505],
+ droplet:[768,0,1536,170],coralserpent:[768,170,1536,335],mistjelly:[768,335,1536,505],
+ mossdeer:[0,505,768,685],flowerowl:[0,685,768,850],mushroom:[0,850,768,1024],
+ rockboar:[768,505,1536,685],claygolem:[768,685,1536,850],crystalfox:[768,850,1536,1024]
 };
-const edges={left:[0,130,261,416,574,742],right:[780,930,1060,1200,1370,1536]};
-export function sheetRect(id,stage,width=1536,height=838){
- const row=rows[id];if(!row||!Number.isInteger(stage)||stage<1||stage>5)return null;
- const [left,top,right,bottom]=row,e=left===0?edges.left:edges.right;
- return {x:e[stage-1]*width/1536,y:top*height/838,w:(e[stage]-e[stage-1])*width/1536,h:(bottom-top)*height/838};
+const edges={
+ left:[0,138,245,374,526,768],
+ right:[768,897,1016,1164,1345,1536]
+};
+export function sheetRect(id,stage,width=1536,height=1024){
+ const row=rows[id];
+ if(!row||!Number.isInteger(stage)||stage<1||stage>5)return null;
+ const [left,top,right,bottom]=row;
+ const e=left===0?edges.left:edges.right;
+ return {x:e[stage-1]*width/1536,y:top*height/1024,w:(e[stage]-e[stage-1])*width/1536,h:(bottom-top)*height/1024};
 }
 export function extractPartner(sheet,id,stage){
  const r=sheetRect(id,stage,sheet.naturalWidth,sheet.naturalHeight);if(!r)return null;
