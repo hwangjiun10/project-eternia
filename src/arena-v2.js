@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { extractPartner } from './reference-sheet.js';
 import {
   ARENA_RULES, ELEMENTS, calculateDamage, canRespawn,
   spendEnergy, restoreHealth, nextHand
@@ -43,6 +44,8 @@ let hand = [], nextCardIndex = 4, deck = CARD_DEFS.map(card => card.id);
 let toastTimer = 0, lastFrame = 0;
 const textureLoader = new THREE.TextureLoader();
 const clock = new THREE.Clock();
+let partnerSheetImage = null;
+const PARTNER_SPAWN_Z = 5.4;
 const colorOf = (element) => new THREE.Color(ELEMENTS[element].color);
 
 function showToast(message) {
@@ -214,38 +217,82 @@ function createCore(team,z,element) {
   light.position.y=2.1; root.add(light);
   return {team,element,group:root,hp:ARENA_RULES.coreHealth,maxHp:ARENA_RULES.coreHealth,missileClock:1.1,light};
 }
+function applyPartnerSheet(unit) {
+  if(!partnerSheetImage||!unit)return false;
+  try{
+    const canvas=extractPartner(partnerSheetImage,unit.config.art,1);
+    if(!canvas)return false;
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.generateMipmaps=true;
+    texture.minFilter=THREE.LinearMipmapLinearFilter;
+    texture.magFilter=THREE.LinearFilter;
+    unit.sprite.material.map=texture;
+    unit.sprite.material.needsUpdate=true;
+    const aspect=canvas.width/Math.max(1,canvas.height);
+    const height=4.35;
+    unit.sprite.scale.set(THREE.MathUtils.clamp(height*aspect,2.8,5.8),height,1);
+    unit.sprite.position.y=2.35;
+    unit.sprite.visible=true;
+    unit.fallback.visible=false;
+    unit.usingCodexSheet=true;
+    return true;
+  }catch(error){
+    console.warn('파트너 도감 이미지를 적용하지 못했습니다:',unit.config.id,error);
+    return false;
+  }
+}
+function loadPartnerSheet() {
+  const image=new Image();
+  image.decoding='async';
+  image.onload=()=>{
+    partnerSheetImage=image;
+    [playerPartner,enemyPartner,...supports].filter(Boolean).forEach(unit=>applyPartnerSheet(unit));
+  };
+  image.onerror=()=>{
+    console.warn('assets/partners/codex-sheet.png를 찾을 수 없어 기존 개별 캐릭터 그림을 사용합니다.');
+  };
+  image.src='./assets/partners/codex-sheet.png?art=second-codex';
+}
 function createUnit(config,team,z) {
   const root = new THREE.Group();
   root.position.set(team==='player'?-0.45:0.45,0,z);
+  root.visible=true;
   scene.add(root);
   const elementColor = colorOf(config.element);
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(.86,32),new THREE.MeshBasicMaterial({color:0x02080d,transparent:true,opacity:.42,depthWrite:false}));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.02,32),new THREE.MeshBasicMaterial({color:0x02080d,transparent:true,opacity:.5,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=.055; root.add(shadow);
-  const aura = new THREE.Mesh(new THREE.TorusGeometry(.94,.045,8,40),new THREE.MeshBasicMaterial({color:elementColor,transparent:true,opacity:.7}));
+  const aura = new THREE.Mesh(new THREE.TorusGeometry(1.12,.055,8,40),new THREE.MeshBasicMaterial({color:elementColor,transparent:true,opacity:.82}));
   aura.rotation.x=Math.PI/2; aura.position.y=.1; root.add(aura);
-  const fallback = new THREE.Mesh(new THREE.SphereGeometry(.78,16,16),new THREE.MeshStandardMaterial({color:elementColor,roughness:.3,metalness:.25,emissive:elementColor,emissiveIntensity:.2}));
-  fallback.position.y=1.15; fallback.scale.set(1,1.3,.75); root.add(fallback);
+  const fallback = new THREE.Mesh(new THREE.SphereGeometry(.82,20,16),new THREE.MeshStandardMaterial({color:elementColor,roughness:.28,metalness:.22,emissive:elementColor,emissiveIntensity:.34}));
+  fallback.position.y=1.25; fallback.scale.set(1.05,1.28,.82); root.add(fallback);
   const spriteMaterial = new THREE.SpriteMaterial({transparent:true,depthWrite:false,opacity:1});
   const sprite = new THREE.Sprite(spriteMaterial);
-  sprite.position.y=1.85;
-  sprite.scale.set(3.2,3.2,1);
+  sprite.position.y=2.35;
+  sprite.scale.set(4.35,4.35,1);
   sprite.visible=false;
   root.add(sprite);
+  const unit={
+    config,team,element:config.element,group:root,sprite,aura,fallback,
+    x:root.position.x,z:root.position.z,
+    hp:ARENA_RULES.partnerHealth,maxHp:ARENA_RULES.partnerHealth,
+    alive:true,hasBeenSummoned:true,respawnAt:0,attackClock:.8,coreClock:1.2,
+    shieldUntil:0,slowUntil:0,boostUntil:0,blockedUntil:0,
+    lastDamage:0,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7,
+    usingCodexSheet:false
+  };
   textureLoader.load('./assets/partners/evolutions/'+config.art+'-stage-1.svg',texture=>{
+    if(unit.usingCodexSheet)return;
     texture.colorSpace=THREE.SRGBColorSpace;
     sprite.material.map=texture;
     sprite.material.needsUpdate=true;
     sprite.visible=true;
     fallback.visible=false;
-  },undefined,()=>{});
-  return {
-    config,team,element:config.element,group:root,sprite,aura,
-    x:root.position.x,z:root.position.z,
-    hp:ARENA_RULES.partnerHealth,maxHp:ARENA_RULES.partnerHealth,
-    alive:true,hasBeenSummoned:true,respawnAt:0,attackClock:.8,coreClock:1.2,
-    shieldUntil:0,slowUntil:0,boostUntil:0,blockedUntil:0,
-    lastDamage:0,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7
-  };
+    sprite.scale.set(4.35,4.35,1);
+    sprite.position.y=2.35;
+  },undefined,()=>{fallback.visible=true;});
+  applyPartnerSheet(unit);
+  return unit;
 }
 function setUnitZ(unit,z) {
   unit.z=z;
@@ -268,8 +315,8 @@ function resetMatch() {
   supports=[]; projectiles=[]; barriers=[];
   const playerConfig=partnerById($('partnerSelect').value);
   const enemyConfig=enemyFor(playerConfig);
-  playerPartner=createUnit(playerConfig,'player',7.5);
-  enemyPartner=createUnit(enemyConfig,'enemy',-7.5);
+  playerPartner=createUnit(playerConfig,'player',PARTNER_SPAWN_Z);
+  enemyPartner=createUnit(enemyConfig,'enemy',-PARTNER_SPAWN_Z);
   for(const unit of [playerPartner,enemyPartner]){
     unit.alive=false;
     unit.hasBeenSummoned=false;
@@ -491,6 +538,7 @@ function cpuPlay() {
 }
 function updatePartner(unit,opponent,dt) {
   if(!unit.alive) return;
+  unit.group.visible=true;
   const toward=unit.team==='player'?-1:1;
   unit.attackClock-=dt;
   unit.coreClock-=dt;
@@ -590,7 +638,7 @@ function updateRespawns() {
     cpuEnergy-=ARENA_RULES.partnerRespawnCost;
     const old=enemyPartner;
     removeGroup(old.group);
-    enemyPartner=createUnit(old.config,'enemy',-7.5);
+    enemyPartner=createUnit(old.config,'enemy',-PARTNER_SPAWN_Z);
     showToast('상대 파트너가 재소환되었습니다.');
   }
 }
@@ -782,7 +830,8 @@ function bindUI() {
     const old=playerPartner;
     const isRespawn=old.hasBeenSummoned;
     removeGroup(old.group);
-    playerPartner=createUnit(old.config,'player',7.5);
+    playerPartner=createUnit(old.config,'player',PARTNER_SPAWN_Z);
+    playerPartner.group.visible=true;
     $('partnerMini').textContent=old.config.icon;
     showToast(isRespawn?'파트너가 다시 전장에 합류했습니다.':'파트너가 전장에 출전했습니다.');
     updateUI(true);
@@ -802,6 +851,7 @@ function init() {
     buildArena();
     bindUI();
     resize();
+    loadPartnerSheet();
     resetMatch();
     window.addEventListener('resize',resize,{passive:true});
     animate();
