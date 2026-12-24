@@ -76,6 +76,14 @@
           <option value="claygolem">🪨 땅 · 점토골렘</option>
           <option value="crystalfox">🪨 땅 · 수정여우</option>
         </select>
+        <label for="partnerStageSelect">파트너 진화 단계</label>
+        <select id="partnerStageSelect">
+          <option value="1">1단계 · 기본형</option>
+          <option value="2">2단계 · 성장형</option>
+          <option value="3">3단계 · 각성형</option>
+          <option value="4">4단계 · 상위형</option>
+          <option value="5">5단계 · 최종형</option>
+        </select>
         <label for="partnerArtFile">도감 원화 불러오기 (두 번째 사진)</label>
         <input id="partnerArtFile" type="file" accept="image/*" style="max-width:100%;color:white">
         <small id="artStatus">원화 파일을 선택하면 이번 전투에 적용됩니다.</small>
@@ -99,6 +107,6 @@
       3D 전장을 불러오지 못했습니다. 브라우저에서 WebGL을 지원하는지 확인해 주세요.
     </div>
   </main>
-  <script type="module" src="./src/arena-v2.js?v=partner-art-upload-4"></script>
+  <script type="module" src="./src/arena-v2.js?v=partner-motion-v5"></script>
 </body>
 </html>
