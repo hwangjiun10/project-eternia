@@ -125,7 +125,7 @@ function buildArena() {
   scene.background = new THREE.Color(0x07141d);
   scene.fog = new THREE.Fog(0x07141d, 28, 52);
   camera = new THREE.OrthographicCamera(-7,7,13,-13,.1,100);
-  camera.position.set(8,27,15);
+  camera.position.set(0,32,12);
   camera.lookAt(0,0,0);
 
   scene.add(new THREE.HemisphereLight(0x9ee9e3,0x18212a,1.45));
