@@ -716,3 +716,9 @@ body.touch-device #battle-screen #touch-zone{touch-action:none;user-select:none;
  .duel-move-copy small{font-size:7px}
  .duel-action-note{font-size:7px}
 }
+
+/* ETHERNIA standalone 3D card-strategy arena entry */
+.lobby-quick-menu .arena-v2-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #85e8d477;background:linear-gradient(135deg,#215c59dd,#172c45ee);color:#d8fff1;border-radius:999px;padding:7px 12px;font:800 10px 'Gowun Dodum',sans-serif;text-decoration:none;box-shadow:0 0 14px #57d3bb22;transition:.2s}
+.lobby-quick-menu .arena-v2-link:hover{border-color:#b2ffe8;color:#fff;box-shadow:0 0 18px #66efd966}
+@media(max-width:900px){.lobby-quick-menu .arena-v2-link{padding:6px 8px;font-size:9px}}
+@media(max-width:640px){.lobby-quick-menu .arena-v2-link{padding:5px 9px}}
