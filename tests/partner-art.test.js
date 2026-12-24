@@ -61,3 +61,16 @@ test('3D battle selects the requested evolution stage and preserves sprite aspec
   assert.match(arena, /baseSpriteWidth/);
   assert.match(arena, /codex-sheet\.avif/);
 });
+
+
+test('Ashcat uses a procedural 3D rig with articulated limbs, tail and stage-specific mane', () => {
+  const arena = readFileSync(resolve(root, 'src', 'arena-v2.js'), 'utf8');
+  assert.match(arena, /function createAshcat3D\(unit\)/);
+  assert.match(arena, /new THREE\.SphereGeometry/);
+  assert.match(arena, /function animateAshcat3D\(/);
+  assert.match(arena, /unit\.model=createAshcat3D\(unit\)/);
+  assert.match(arena, /leg\.pivot\.rotation\.x/);
+  assert.match(arena, /model\.tail\.rotation\.x/);
+  assert.match(arena, /const maneCount=stage===1\?7:8\+stage\*2/);
+  assert.match(arena, /if\(unit\.procedural3D\)/);
+});

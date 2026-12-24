@@ -219,6 +219,7 @@ function createCore(team,z,element) {
 }
 function applyPartnerSheet(unit) {
   if(!partnerSheetImage||!unit)return false;
+  if(unit.procedural3D)return true;
   try{
     const stage=Math.max(1,Math.min(5,Number(unit.stage)||1));
     const canvas=extractPartner(partnerSheetImage,unit.config.art,stage);
@@ -261,6 +262,205 @@ function loadPartnerSheet() {
   };
   image.src=new URL('../codex-sheet.png?art=uploaded-second-codex',import.meta.url).href;
 }
+
+function ashcatMaterial(color,roughness=.38,metalness=.12,emissive=0x000000,intensity=0){
+  return new THREE.MeshPhysicalMaterial({
+    color,roughness,metalness,emissive,emissiveIntensity:intensity,
+    clearcoat:.72,clearcoatRoughness:.24
+  });
+}
+function ashcatEllipsoid(parent,x,y,z,sx,sy,sz,material,segments=24){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(12,Math.floor(segments*.72))),material);
+  mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
+  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function ashcatCone(parent,x,y,z,radius,height,material,rotationZ=0,rotationX=0,segments=12){
+  const mesh=new THREE.Mesh(new THREE.ConeGeometry(radius,height,segments,2),material);
+  mesh.position.set(x,y,z);mesh.rotation.set(rotationX,0,rotationZ);
+  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function ashcatTube(parent,points,radius,material){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,18,radius,7,false),material);
+  mesh.castShadow=true;parent.add(mesh);return mesh;
+}
+function ashcatFlame(parent,x,y,z,size,material,innerMaterial,tilt=0){
+  const group=new THREE.Group();group.position.set(x,y,z);group.rotation.z=tilt;parent.add(group);
+  ashcatCone(group,0,size*.42,0,size*.34,size,material,0,0,10);
+  if(innerMaterial)ashcatCone(group,0,size*.29,-size*.025,size*.16,size*.65,innerMaterial,0,0,9);
+  return group;
+}
+function createAshcat3D(unit){
+  const stage=unit.stage||1,team=unit.team;
+  const rig=new THREE.Group();
+  rig.rotation.y=team==='player'?0:Math.PI;
+  rig.scale.setScalar(1.28+(stage-1)*.055);
+  unit.group.add(rig);
+
+  const fur=ashcatMaterial(0xe96c22,.34,.12,0x5b1c05,.15);
+  const furLight=ashcatMaterial(0xffa43c,.3,.1,0x8e3407,.12);
+  const cream=ashcatMaterial(0xffdfad,.46,.02);
+  const dark=ashcatMaterial(0x4a2017,.34,.12);
+  const gold=ashcatMaterial(0xffca61,.24,.72,0x8f4a08,.18);
+  const eye=ashcatMaterial(0x20100c,.12,.08);
+  const eyeGlow=ashcatMaterial(0xfff2c9,.16,.05,0xffc35c,.38);
+  const flameOuter=ashcatMaterial(0xff5a17,.28,.12,0xff3500,.9);
+  const flameMid=ashcatMaterial(0xffa323,.24,.1,0xff6a08,1.0);
+  const flameInner=ashcatMaterial(0xffef9a,.23,.04,0xffa51a,.8);
+  const pawMat=ashcatMaterial(0x8f381b,.42,.05);
+
+  // Volumetric body, chest and belly.
+  const body=ashcatEllipsoid(rig,0,1.02,.12,.69,.48,.94,fur,32);
+  body.rotation.x=-.08;
+  ashcatEllipsoid(rig,0,1.09,-.48,.54,.48,.52,furLight,32);
+  ashcatEllipsoid(rig,0,.82,-.02,.43,.28,.58,cream,24);
+  ashcatEllipsoid(rig,0,1.27,.56,.52,.34,.46,fur,24);
+
+  // Head and articulated neck.
+  const head=new THREE.Group();head.position.set(0,1.54,-.67);rig.add(head);
+  ashcatEllipsoid(head,0,0,0,.47,.42,.43,furLight,32);
+  ashcatEllipsoid(head,0,-.19,-.26,.34,.2,.26,cream,24);
+  ashcatEllipsoid(head,0,-.12,-.39,.19,.13,.16,furLight,20);
+  ashcatEllipsoid(head,0,-.105,-.535,.075,.06,.045,dark,16);
+  for(const side of [-1,1]){
+    // Cheeks and expressive eyes.
+    ashcatEllipsoid(head,side*.29,-.1,-.19,.2,.18,.21,fur,22);
+    ashcatEllipsoid(head,side*.175,.075,-.352,.105,.135,.07,eye,20);
+    ashcatEllipsoid(head,side*.175,.105,-.411,.034,.044,.018,eyeGlow,14);
+    // Ears with inset warm inner-ear surfaces.
+    const ear=ashcatCone(head,side*.29,.39,-.025,.16,.43,fur,side*-.12,0,12);
+    ashcatCone(head,side*.29,.405,-.13,.083,.25,flameMid,side*-.12,0,10);
+    // Whiskers: thin curved tubes on both cheeks.
+    for(let k=0;k<2;k++){
+      const y=-.13-k*.07;
+      ashcatTube(head,[[side*.28,y,-.35],[side*.48,y+.035,-.42],[side*.66,y+.015-k*.045,-.48]],.012,cream);
+    }
+  }
+  ashcatEllipsoid(head,-.08,-.19,-.5,.08,.07,.07,cream,14);
+  ashcatEllipsoid(head,.08,-.19,-.5,.08,.07,.07,cream,14);
+
+  // Mane forms a layered ring of individual flame-shaped meshes.
+  const mane=new THREE.Group();mane.position.set(0,1.53,-.56);rig.add(mane);
+  const maneFlames=[];
+  const maneCount=stage===1?7:8+stage*2;
+  for(let i=0;i<maneCount;i++){
+    const angle=(i/maneCount)*Math.PI*2;
+    const radius=.48+(i%2)*.045;
+    const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius*.78;
+    const flame=ashcatFlame(mane,x,y,.12,.36+(stage*.035)+(i%3)*.045,flameOuter,flameInner,Math.cos(angle)*-.34);
+    flame.rotation.x=Math.sin(angle)*.2;
+    maneFlames.push({mesh:flame,phase:i*.7,baseZ:flame.rotation.z});
+  }
+  // A crown and shoulder flames distinguish higher evolution stages.
+  if(stage>=2){
+    for(const side of [-1,1]){
+      ashcatFlame(head,side*.32,.22,.08,.42+(stage-2)*.07,flameMid,flameInner,side*-.5);
+    }
+  }
+  const dorsalFlames=[];
+  for(let i=0;i<Math.max(1,stage+1);i++){
+    const f=ashcatFlame(rig,(i%2===0?-.28:.28),1.48,.25+i*.23,.34+stage*.035,flameOuter,flameInner,(i%2===0?-.42:.42));
+    dorsalFlames.push({mesh:f,phase:i*1.1});
+  }
+  if(stage>=3){
+    for(const side of [-1,1]){
+      ashcatEllipsoid(rig,side*.53,1.22,.35,.22,.2,.38,gold,20);
+      ashcatCone(rig,side*.58,1.47,.34,.13,.38,flameMid,side*-.48,0,10);
+    }
+  }
+  if(stage>=4){
+    const crown=new THREE.Group();crown.position.set(0,.34,-.02);head.add(crown);
+    for(let i=-2;i<=2;i++)ashcatFlame(crown,i*.13,.08,0,.37,flameMid,flameInner,i*-.19);
+    const collar=new THREE.Mesh(new THREE.TorusGeometry(.52,.045,10,40),gold);
+    collar.position.set(0,1.2,-.39);collar.rotation.x=Math.PI/2;rig.add(collar);
+  }
+  let halo=null;
+  if(stage>=5){
+    halo=new THREE.Mesh(new THREE.TorusGeometry(.82,.035,10,56),gold);
+    halo.position.set(0,1.75,.78);halo.rotation.x=.25;rig.add(halo);
+    for(let i=0;i<5;i++){
+      const angle=(i/5)*Math.PI*2;
+      ashcatEllipsoid(rig,Math.cos(angle)*.85,1.9+Math.sin(angle)*.42,.85,.07,.11,.07,eyeGlow,12);
+    }
+  }
+
+  // Four articulated legs with separate shoulder, lower leg and paw groups.
+  const legs=[];
+  for(const front of [true,false]){
+    for(const side of [-1,1]){
+      const pivot=new THREE.Group();
+      pivot.position.set(side*.4,front?.91:.88,front?-.49:.57);
+      rig.add(pivot);
+      ashcatEllipsoid(pivot,0,-.12,0,.18,.25,.19,fur,20);
+      const lower=new THREE.Group();lower.position.set(0,-.25,-.015);pivot.add(lower);
+      ashcatEllipsoid(lower,0,-.11,0,.13,.2,.14,furLight,18);
+      ashcatEllipsoid(lower,0,-.27,-.055,.19,.13,.23,pawMat,18);
+      for(let toe=-1;toe<=1;toe++){
+        ashcatEllipsoid(lower,toe*.085,-.285,-.18,.055,.075,.085,furLight,12);
+        ashcatCone(lower,toe*.085,-.31,-.245,.025,.095,cream,0,Math.PI/2,8);
+      }
+      legs.push({pivot,lower,phase:(front?0:Math.PI)+(side>0?Math.PI:0),front});
+    }
+  }
+
+  // A three-joint tail swings independently behind the body.
+  const tail=new THREE.Group();tail.position.set(0,1.13,.82);rig.add(tail);
+  ashcatEllipsoid(tail,0,0,.19,.15,.15,.32,fur,20);
+  const tailMid=new THREE.Group();tailMid.position.set(0,0,.39);tail.add(tailMid);
+  ashcatEllipsoid(tailMid,0,0,.16,.12,.12,.28,furLight,18);
+  const tailTip=new THREE.Group();tailTip.position.set(0,0,.36);tailMid.add(tailTip);
+  ashcatEllipsoid(tailTip,0,0,.12,.105,.105,.2,fur,16);
+  ashcatFlame(tailTip,0,.03,.29,.48,flameOuter,flameInner,0);
+  if(stage>=3){
+    ashcatCone(tailMid,.02,.09,.18,.11,.29,flameMid,.18,0,9);
+    ashcatCone(tailTip,-.02,.08,.2,.09,.26,flameMid,-.22,0,9);
+  }
+
+  // Elemental attack flare, visible only during an attack motion.
+  const attackFX=new THREE.Group();attackFX.position.set(0,1.28,-1.08);rig.add(attackFX);
+  const flare=new THREE.Mesh(new THREE.TorusGeometry(.32,.055,8,28),new THREE.MeshBasicMaterial({color:0xffb13b,transparent:true,opacity:.0,depthWrite:false}));
+  flare.rotation.y=Math.PI/2;attackFX.add(flare);
+  ashcatFlame(attackFX,0,.12,-.12,.65,flameOuter,flameInner,0);
+  attackFX.visible=false;
+
+  const fireLight=new THREE.PointLight(0xff7626,stage>=4?1.7:1.05,4.6,2);
+  fireLight.position.set(0,1.85,-.55);rig.add(fireLight);
+
+  return {rig,head,tail,tailMid,tailTip,legs,maneFlames,dorsalFlames,attackFX,flare,fireLight,halo,stage};
+}
+function animateAshcat3D(unit,gait,walking,attack,dt,hit){
+  const model=unit.model;
+  if(!model)return;
+  const t=elapsed,rig=model.rig;
+  const walkWave=walking?Math.sin(gait):0;
+  rig.position.y=(walking?Math.abs(Math.sin(gait))*.08:Math.sin(t*2.6+unit.phaseOffset)*.025)+(attack*.06);
+  rig.position.z=-attack*.24;
+  rig.rotation.x=-attack*.08+(hit?.08:0);
+  model.head.rotation.x=walking?Math.sin(gait*2)*.035:-attack*.24+Math.sin(t*2.1+unit.phaseOffset)*.025;
+  model.head.rotation.y=Math.sin(t*1.4+unit.phaseOffset)*.035;
+  model.tail.rotation.x=Math.sin(t*3.1+unit.phaseOffset)*.24+attack*.32;
+  model.tail.rotation.y=Math.sin(t*2.4+unit.phaseOffset)*.35;
+  model.tailMid.rotation.x=Math.sin(t*4.2+unit.phaseOffset)*.25+attack*.16;
+  model.tailTip.rotation.x=Math.sin(t*5.3+unit.phaseOffset)*.28;
+  for(const leg of model.legs){
+    const wave=Math.sin(gait+leg.phase);
+    leg.pivot.rotation.x=walking?wave*.48:(leg.front?-attack*.58:attack*.22);
+    leg.lower.rotation.x=walking?Math.max(0,-wave)*.68:(leg.front?attack*.42:0);
+  }
+  model.maneFlames.forEach(item=>{
+    item.mesh.rotation.z=item.baseZ+Math.sin(t*4+item.phase)*.07+attack*.12;
+    item.mesh.scale.y=1+Math.sin(t*5+item.phase)*.08+attack*.2;
+  });
+  model.dorsalFlames.forEach(item=>{
+    item.mesh.rotation.z=Math.sin(t*3.5+item.phase)*.08;
+  });
+  model.attackFX.visible=attack>.12;
+  model.attackFX.scale.setScalar(.75+attack*.75);
+  model.flare.material.opacity=attack*.82;
+  model.fireLight.intensity=(model.stage>=4?1.7:1.05)+attack*1.4+Math.sin(t*5)*.18;
+  if(model.halo)model.halo.rotation.z=Math.sin(t*1.4)*.12;
+}
+
 function createUnit(config,team,z,stage=1) {
   const root = new THREE.Group();
   root.position.set(team==='player'?-0.45:0.45,0,z);
@@ -289,7 +489,7 @@ function createUnit(config,team,z,stage=1) {
     lastDamage:0,motion:'idle',attackPose:0,phaseOffset:team==='player'?0:Math.PI*.7,
     usingCodexSheet:false
   };
-  textureLoader.load(new URL('../assets/partners/evolutions/'+config.art+'-stage-'+unit.stage+'.svg',import.meta.url).href,texture=>{
+  if(config.id!=='ashcat')textureLoader.load(new URL('../assets/partners/evolutions/'+config.art+'-stage-'+unit.stage+'.svg',import.meta.url).href,texture=>{
     if(unit.usingCodexSheet)return;
     texture.colorSpace=THREE.SRGBColorSpace;
     sprite.material.map=texture;
@@ -301,7 +501,14 @@ function createUnit(config,team,z,stage=1) {
     sprite.scale.set(unit.baseSpriteWidth,height,1);
     sprite.position.y=2.35;
   },undefined,()=>{fallback.visible=true;});
-  applyPartnerSheet(unit);
+  if(config.id==='ashcat'){
+    sprite.visible=false;
+    fallback.visible=false;
+    unit.procedural3D=true;
+    unit.model=createAshcat3D(unit);
+  }else{
+    applyPartnerSheet(unit);
+  }
   return unit;
 }
 function setUnitZ(unit,z) {
@@ -586,7 +793,9 @@ function updatePartner(unit,opponent,dt) {
   const hit=elapsed-(unit.lastDamage||-99)<.2;
   unit.group.position.x=Math.sin(elapsed*2.1+(unit.team==='player'?0:1.5))*.12+(walking?Math.sin(gait)*.085:attack*(unit.team==='player'?.14:-.14));
   unit.group.scale.set(1,hit?.9:1,hit?1.08:1);
-  if(unit.sprite.visible){
+  if(unit.procedural3D){
+    animateAshcat3D(unit,gait,walking,attack,dt,hit);
+  }else if(unit.sprite.visible){
     const baseH=unit.baseSpriteHeight||4.6,baseW=unit.baseSpriteWidth||4.6;
     const bounce=walking?Math.abs(Math.sin(gait))*.24:Math.sin(elapsed*3+(unit.phaseOffset||0))*.055;
     const squash=walking?Math.abs(Math.sin(gait))*.04:0;
