@@ -76,6 +76,9 @@
           <option value="claygolem">🪨 땅 · 점토골렘</option>
           <option value="crystalfox">🪨 땅 · 수정여우</option>
         </select>
+        <label for="partnerArtFile">도감 원화 불러오기 (두 번째 사진)</label>
+        <input id="partnerArtFile" type="file" accept="image/*" style="max-width:100%;color:white">
+        <small id="artStatus">원화 파일을 선택하면 이번 전투에 적용됩니다.</small>
         <div class="start-rules"><span>3분 대전</span><span>8장 덱 · 4장 손패</span><span>7초 재소환</span></div>
         <button id="startButton" class="primary-button">전투 시작</button>
         <small class="prototype-note">CPU 연습전 · 전투 규칙과 그래픽을 검증하는 프로토타입</small>
@@ -96,6 +99,6 @@
       3D 전장을 불러오지 못했습니다. 브라우저에서 WebGL을 지원하는지 확인해 주세요.
     </div>
   </main>
-  <script type="module" src="./src/arena-v2.js?v=codex-sheet-visible-3"></script>
+  <script type="module" src="./src/arena-v2.js?v=partner-art-upload-4"></script>
 </body>
 </html>
