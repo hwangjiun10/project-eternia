@@ -9,7 +9,8 @@ new GLTFLoader().load(new URL('../assets/models/ashcat.glb',import.meta.url).hre
 function createBlenderAshcat(unit){
   if(!blenderAshcat)return null;
   const rig=cloneRig(blenderAshcat.scene);
-  rig.rotation.y=unit.team==='player'?0:Math.PI;
+  rig.rotation.y=unit.team==='player'?Math.PI:0;
+  rig.scale.setScalar(1.28+(unit.stage-1)*.055);
   unit.group.add(rig);
   const mixer=new THREE.AnimationMixer(rig);
   const actions={};
